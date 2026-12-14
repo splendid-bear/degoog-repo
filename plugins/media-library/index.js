@@ -1,6 +1,8 @@
 import { createClients, failureReason } from './api.js';
+import { renderProfile, renderAlternatives } from './presentation.js';
 
 let settings = {};
+let signProxy = null;
 let wrapper = '<section class="media-library">{{content}}</section>';
 const empty = () => ({ title: '', html: '' });
 const labels = { movie: 'Movie', tv: 'Series', person: 'Person' };
@@ -22,8 +24,8 @@ export function mergeResults(library, catalogue) {
       Object.entries(candidate.providerIds || {}).some(([key, value]) =>
         key.toLowerCase() === 'tmdb' && String(value) === String(item.providerIds?.Tmdb)));
     if (match) {
-      match.seerrHref = item.href;
-      match.overview ||= item.overview;
+      const libraryHref = match.href;
+      Object.assign(match, item, { jellyfinHref: libraryHref, seerrHref: item.href, status: 'In your library' });
     } else results.push({ ...item });
   }
   return results;
@@ -45,6 +47,34 @@ export function renderCard(item) {
     ${item.seerrHref ? ` · ${link(item.seerrHref, 'Open in Seerr')}` : ''}</p></article>`;
 }
 
+const normalized = (value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+export function rankResults(items, term, query, results = []) {
+  const wanted = normalized(term);
+  const personIntent = /\b(actor|actors|actress|actresses|filmography|director)\b/i.test(query);
+  const tvIntent = /\b(series|season|seasons|tv|episode|episodes)\b/i.test(query);
+  const movieIntent = /\b(movie|movies|film|films)\b/i.test(query);
+  const targets = new Set();
+  for (const result of results) {
+    try {
+      const url = new URL(result.url);
+      if (!/(^|\.)themoviedb\.org$/.test(url.hostname)) continue;
+      const hit = /^\/(movie|tv|person)\/(\d+)/.exec(url.pathname);
+      if (hit) targets.add(`${hit[1]}:${hit[2]}`);
+    } catch { /* Ignore malformed search-result URLs. */ }
+  }
+  const score = (item) => {
+    const title = normalized(item.title);
+    const id = Object.entries(item.providerIds || {}).find(([key]) => key.toLowerCase() === 'tmdb')?.[1];
+    let value = title === wanted ? 100 : title.startsWith(`${wanted} `) ? 45 : title.includes(wanted) ? 20 : 0;
+    if (targets.has(`${item.type}:${id}`)) value += 120;
+    if (personIntent && item.type === 'person' || tvIntent && item.type === 'tv' || movieIntent && item.type === 'movie') value += 35;
+    if (item.source === 'seerr') value += 5;
+    return value;
+  };
+  return [...items].sort((a, b) => score(b) - score(a));
+}
+
 export const slot = {
   id: 'media-library',
   name: 'Jellyfin & Seerr',
@@ -60,7 +90,10 @@ export const slot = {
     { key: 'seerrKey', label: 'Seerr API key', type: 'password', secret: true },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
   ],
-  async init(ctx) { if (ctx.template) wrapper = ctx.template; },
+  async init(ctx) {
+    if (ctx.template) wrapper = ctx.template;
+    signProxy = typeof ctx.signProxyUrl === 'function' ? (url) => ctx.signProxyUrl(url) : null;
+  },
   configure(value) { settings = { ...(value || {}) }; },
   trigger(query) { return typeof query === 'string' && query.trim().length >= 2 && query.trim().length <= 150; },
   async execute(query, context) {
@@ -78,14 +111,27 @@ export const slot = {
     const outcomes = await Promise.allSettled([clients.searchJellyfin(term), clients.searchSeerr(term)]);
     const failures = outcomes.flatMap((outcome, index) => outcome.status === 'rejected'
           ? [`${index === 0 ? 'Jellyfin' : 'Seerr'} unavailable: ${failureReason(outcome.reason)}`] : []);
-    const items = mergeResults(...outcomes.map((outcome) => outcome.status === 'fulfilled' ? outcome.value : [])).slice(0, 8);
-    // Bound detail requests, including when a generic query returns many people.
-    await Promise.all(items.filter((item) => item.source === 'seerr' && item.type === 'person').slice(0, 2).map(async (item) => {
-      try { Object.assign(item, await clients.personSeerr(item.id)); } catch { /* Keep the search result if details fail. */ }
-    }));
+    const items = rankResults(mergeResults(...outcomes.map((outcome) => outcome.status === 'fulfilled' ? outcome.value : [])), term, query, context?.results).slice(0, 9);
+    const featured = items[0];
+    if (featured) {
+      const tmdbId = Object.entries(featured.providerIds || {}).find(([key]) => key.toLowerCase() === 'tmdb')?.[1];
+      if (tmdbId) {
+        try {
+          const detail = featured.type === 'person'
+            ? await clients.personSeerr(tmdbId)
+            : await clients.mediaSeerr(featured.type, tmdbId);
+          if (detail) {
+            const jellyfinHref = featured.jellyfinHref || (featured.source === 'jellyfin' ? featured.href : '');
+            Object.assign(featured, detail, jellyfinHref ? { jellyfinHref, status: 'In your library' } : {});
+          }
+        } catch (error) {
+          failures.push(`Seerr profile details unavailable: ${failureReason(error)}`);
+        }
+      }
+    }
     if (!items.length && !failures.length) return empty();
     const warning = failures.length ? `<p role="status">${escapeHtml(failures.join('. '))}. Check connectivity and API settings.</p>` : '';
-    return { title: '', html: wrapper.replace('{{content}}', () => `<h2>Your media</h2>${warning}<div class="media-library-grid">${items.map(renderCard).join('')}</div>`) };
+    return { title: '', html: wrapper.replace('{{content}}', () => `${warning}${featured ? renderProfile(featured, signProxy) : ''}${renderAlternatives(items.slice(1), signProxy)}`) };
   },
 };
 export default { slot };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slot, mergeResults, renderCard } from '../plugins/media-library/index.js';
+import { slot, mergeResults, renderCard, rankResults } from '../plugins/media-library/index.js';
 
 test('merges by TMDb id and type, never by title', () => {
   const library = [{ type: 'movie', title: 'Same', providerIds: { tmdb: 42 }, href: 'https://j.test' }];
@@ -16,6 +16,34 @@ test('escapes metadata and rejects unsafe link protocols', () => {
   assert.ok(!html.includes('<img'));
   assert.ok(!html.includes('javascript:'));
   assert.ok(html.includes('&lt;b&gt;'));
+});
+test('exact catalogue matches outrank library sequels and person intent is honored', () => {
+  const items = [
+    { type: 'movie', title: 'Alien: Covenant', source: 'jellyfin' },
+    { type: 'movie', title: 'Alien', source: 'seerr' },
+  ];
+  assert.equal(rankResults(items, 'Alien', 'Alien movie')[0].title, 'Alien');
+  assert.equal(rankResults([{ type: 'movie', title: 'Adam Sandler' }, { type: 'person', title: 'Adam Sandler' }], 'Adam Sandler', 'Adam Sandler actor')[0].type, 'person');
+});
+test('enriches merged library movies with Seerr profile and preserves watch link', async () => {
+  slot.configure({ searchAll: true, jellyfinUrl: 'https://j.test', jellyfinKey: 'secret-j', seerrUrl: 'https://s.test', seerrKey: 'secret-s' });
+  const urls = [];
+  const output = await slot.execute('Alien movie', { fetch: async (url) => {
+    urls.push(url);
+    let body;
+    if (url.includes('/Persons')) body = { Items: [] };
+    else if (url.startsWith('https://j.test')) body = { Items: [{ Id: 'local', Type: 'Movie', Name: 'Alien', ProviderIds: { Tmdb: '348' } }] };
+    else if (url.includes('/search')) body = { results: [{ id: 348, media_type: 'movie', title: 'Alien' }] };
+    else body = { id: 348, title: 'Alien', overview: 'Full profile overview', posterPath: '/alien.jpg', runtime: 117, genres: [{ name: 'Horror' }], credits: { cast: [{ id: 1, name: 'Sigourney Weaver', character: 'Ripley', profilePath: '/sigourney.jpg' }] } };
+    return { ok: true, json: async () => body };
+  } });
+  assert.ok(urls.some((url) => url.endsWith('/api/v1/movie/348')));
+  assert.match(output.html, /Full profile overview/);
+  assert.match(output.html, /Open in Jellyfin/);
+  assert.match(output.html, /Open in Seerr/);
+  assert.match(output.html, /Sigourney Weaver/);
+  assert.match(output.html, /image\.tmdb\.org/);
+  assert.ok(!output.html.includes('secret-'));
 });
 test('ordinary queries do not contact servers by default', async () => {
   slot.configure({});

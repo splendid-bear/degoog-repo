@@ -113,8 +113,25 @@ function jellyfinItem(item, base) {
   };
 }
 
-function seerrItem(item, base, forcedType) {
-  const type = forcedType ?? item.media_type;
+function imagePath(value) {
+  return typeof value === 'string' && /^\/(?!\/)/.test(value) && !/[?#\\]/.test(value)
+    ? value : '';
+}
+
+function list(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function names(value) {
+  return list(value).map((item) => text(item?.name)).filter(Boolean);
+}
+
+function releaseDate(item) {
+  return text(item.releaseDate || item.release_date || item.firstAirDate || item.first_air_date);
+}
+
+function seerrItem(item, base, forcedType, includeKnownFor = true) {
+  const type = forcedType ?? item.mediaType ?? item.media_type;
   if (!['movie', 'tv', 'person'].includes(type) || item.id == null) return null;
   return {
     source: 'seerr',
@@ -122,8 +139,15 @@ function seerrItem(item, base, forcedType) {
     type,
     title: text(item.title || item.name),
     overview: text(type === 'person' ? item.biography || item.overview : item.overview),
-    year: year(item.release_date || item.first_air_date),
-    rating: item.vote_average ?? null,
+    year: year(releaseDate(item)),
+    rating: item.voteAverage ?? item.vote_average ?? null,
+    posterPath: imagePath(item.posterPath || item.poster_path || item.profilePath || item.profile_path),
+    backdropPath: imagePath(item.backdropPath || item.backdrop_path),
+    department: text(item.knownForDepartment || item.known_for_department),
+    popularity: item.popularity ?? null,
+    knownFor: includeKnownFor ? list(item.knownFor ?? item.known_for)
+      .filter((credit) => credit && typeof credit === 'object')
+      .slice(0, 20).map((credit) => seerrItem(credit, base, undefined, false)).filter(Boolean) : [],
     href: endpoint(base, `${type}/${segment(item.id)}`).href,
     providerIds: { Tmdb: String(item.id) },
     cast: [],
@@ -209,7 +233,49 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
         const data = await get(seerr, 'seerr', 'api/v1/search', { query, page: '1' });
         return (Array.isArray(data.results) ? data.results : [])
           .filter((item) => item && typeof item === 'object')
-          .map((item) => seerrItem(item, seerr.base)).filter(Boolean);
+          .map((item) => seerrItem(item, seerr.base)).filter(Boolean).slice(0, 20);
+      } catch (error) {
+        throw preserveFailure(error);
+      }
+    },
+
+    async mediaSeerr(type, id) {
+      if (!seerr.enabled) return null;
+      try {
+        if (!['movie', 'tv'].includes(type)) throw new Error('Invalid media type');
+        const item = await get(seerr, 'seerr', `api/v1/${type}/${segment(id)}`);
+        const normalized = seerrItem(item, seerr.base, type);
+        if (!normalized) throw new Error();
+        return {
+          ...normalized,
+          runtime: type === 'movie' ? item.runtime ?? null
+            : list(item.episodeRunTime ?? item.episode_run_time)[0] ?? null,
+          tagline: text(item.tagline),
+          genres: names(item.genres),
+          originalTitle: text(item.originalTitle || item.original_title || item.originalName || item.original_name),
+          releaseDate: releaseDate(item),
+          language: text(item.originalLanguage || item.original_language),
+          productionCompanies: names(item.productionCompanies ?? item.production_companies),
+          networks: names(item.networks),
+          homepage: text(item.homepage),
+          imdbId: text(item.externalIds?.imdbId || item.external_ids?.imdb_id || item.imdbId || item.imdb_id),
+          mediaStatus: normalized.status,
+          seasons: list(item.seasons).filter(Boolean).map((season) => ({
+            number: season.seasonNumber ?? season.season_number ?? null,
+            name: text(season.name),
+            episodeCount: season.episodeCount ?? season.episode_count ?? null,
+            airDate: text(season.airDate || season.air_date),
+            overview: text(season.overview),
+            posterPath: imagePath(season.posterPath || season.poster_path),
+          })),
+          cast: list(item.credits?.cast).filter((person) => person && person.id != null).map((person) => ({
+            name: text(person.name), role: text(person.character), id: String(person.id),
+            href: endpoint(seerr.base, `person/${segment(person.id)}`).href,
+            posterPath: imagePath(person.profilePath || person.profile_path),
+          })),
+          crew: [...new Set(list(item.credits?.crew).filter((person) => person?.job === 'Director')
+            .map((person) => text(person.name)).filter(Boolean))],
+        };
       } catch (error) {
         throw preserveFailure(error);
       }
@@ -221,22 +287,30 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
         const path = `api/v1/person/${segment(id)}`;
         const [person, credits] = await Promise.all([
           get(seerr, 'seerr', path),
-          get(seerr, 'seerr', `${path}/combined_credits`),
+          get(seerr, 'seerr', `${path}/combined_credits`).catch(() => ({})),
         ]);
         const normalized = seerrItem(person, seerr.base, 'person');
         if (!normalized) throw new Error();
+        Object.assign(normalized, {
+          birthday: text(person.birthday),
+          deathday: text(person.deathday),
+          birthplace: text(person.placeOfBirth || person.place_of_birth),
+          biography: text(person.biography),
+          profilePath: imagePath(person.profilePath || person.profile_path),
+        });
         const seen = new Set();
         normalized.credits = [
           ...(Array.isArray(credits.cast) ? credits.cast : []),
           ...(Array.isArray(credits.crew) ? credits.crew : []),
-        ].filter((item) => item && ['movie', 'tv'].includes(item.media_type))
+        ].filter((item) => item && ['movie', 'tv'].includes(item.mediaType ?? item.media_type))
+          .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a)))
           .map((item) => seerrItem(item, seerr.base)).filter(Boolean)
           .filter((item) => {
             const key = `${item.type}:${item.id}`;
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
-          }).slice(0, 12);
+          }).slice(0, 36);
         return normalized;
       } catch (error) {
         throw preserveFailure(error);

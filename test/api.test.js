@@ -126,12 +126,14 @@ test('Seerr search maps relevant types, dates, ratings, links and all statuses',
     source: 'seerr', id: '1', type: 'movie', title: 'Film 1', overview: 'Story',
     year: 2023, rating: 7, href: 'https://seerr.example/proxy/seerr/movie/1',
     providerIds: { Tmdb: '1' }, cast: [], status: 'Unknown',
+        posterPath: '/private-image', backdropPath: '', department: '', popularity: null, knownFor: [],
   });
   assert.equal(result.length, 7);
   assert.equal(result[5].href, 'https://seerr.example/proxy/seerr/tv/6');
   assert.equal(result[5].year, 2022);
   assert.equal(result[6].href, 'https://seerr.example/proxy/seerr/person/7');
-  assert.ok(!JSON.stringify(result).includes('private-image'));
+  assert.equal(result[0].posterPath, '/private-image');
+    assert.equal(calls.length, 1, 'images are not fetched');
 });
 
 test('person fetches details and combined credits concurrently, deduplicates and caps credits', async () => {
@@ -158,9 +160,9 @@ test('person fetches details and combined credits concurrently, deduplicates and
   assert.equal(person.type, 'person');
   assert.equal(person.overview, 'Biography');
   assert.equal(person.providerIds.Tmdb, '42');
-  assert.equal(person.credits.length, 12);
+  assert.equal(person.credits.length, 22);
   assert.deepEqual(person.credits.slice(0, 2).map((item) => item.type), ['movie', 'tv']);
-  assert.ok(!JSON.stringify(person).includes('/secret'));
+  assert.equal(person.profilePath, '/secret');
 });
 
 test('missing configuration pairs disable requests', async () => {
@@ -170,6 +172,7 @@ test('missing configuration pairs disable requests', async () => {
     assert.deepEqual(await clients.searchJellyfin('x'), []);
     assert.deepEqual(await clients.searchSeerr('x'), []);
     assert.equal(await clients.personSeerr(1), null);
+        assert.equal(await clients.mediaSeerr('movie', 1), null);
   }
 });
 
@@ -212,6 +215,7 @@ test('network, abort, redirect, HTTP and JSON failures are sanitized', async () 
       ['jellyfin', () => clients.searchJellyfin('x')],
       ['seerr', () => clients.searchSeerr('x')],
       ['seerr', () => clients.personSeerr(1)],
+            ['seerr', () => clients.mediaSeerr('movie', 1)],
     ]) {
       await assert.rejects(invoke, (error) => {
         assert.ok(error instanceof MediaLibraryError);
@@ -223,6 +227,119 @@ test('network, abort, redirect, HTTP and JSON failures are sanitized', async () 
       });
     }
   }
+});
+
+test('Seerr movie detail normalizes camelCase fields and availability separately from movie status', async () => {
+  const { calls, fetch } = mock([{
+    id: 8, title: 'Film', originalTitle: 'Original', releaseDate: '2025-03-04',
+    posterPath: '/poster.jpg', backdropPath: '/backdrop.jpg', voteAverage: 8.5,
+    runtime: 123, tagline: 'A tagline', overview: 'Full overview', originalLanguage: 'fr',
+    genres: [{ name: 'Drama' }], productionCompanies: [{ name: 'Studio' }],
+    homepage: 'https://film.example/', externalIds: { imdbId: 'tt123' },
+    status: 'Released', mediaInfo: { status: 5 },
+    credits: { cast: [{ id: 9, name: 'Actor', character: 'Hero', profilePath: '/actor.jpg' }],
+      crew: [{ name: 'Director', job: 'Director' }, { name: 'Writer', job: 'Writer' }] },
+  }]);
+  const movie = await createClients(settings, fetch).mediaSeerr('movie', 8);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.pathname, '/proxy/seerr/api/v1/movie/8');
+  checkRequest(calls[0], 'seerr');
+  assert.equal(movie.title, 'Film');
+  assert.equal(movie.originalTitle, 'Original');
+  assert.equal(movie.releaseDate, '2025-03-04');
+  assert.equal(movie.year, 2025);
+  assert.equal(movie.rating, 8.5);
+  assert.equal(movie.runtime, 123);
+  assert.equal(movie.tagline, 'A tagline');
+  assert.equal(movie.overview, 'Full overview');
+  assert.equal(movie.language, 'fr');
+  assert.equal(movie.posterPath, '/poster.jpg');
+  assert.equal(movie.backdropPath, '/backdrop.jpg');
+  assert.deepEqual(movie.genres, ['Drama']);
+  assert.deepEqual(movie.productionCompanies, ['Studio']);
+  assert.deepEqual(movie.networks, []);
+  assert.equal(movie.homepage, 'https://film.example/');
+  assert.equal(movie.imdbId, 'tt123');
+  assert.equal(movie.status, 'Available');
+  assert.equal(movie.mediaStatus, 'Available');
+  assert.deepEqual(movie.seasons, []);
+  assert.deepEqual(movie.cast, [{ id: '9', name: 'Actor', role: 'Hero',
+    href: 'https://seerr.example/proxy/seerr/person/9', posterPath: '/actor.jpg' }]);
+  assert.deepEqual(movie.crew, ['Director']);
+});
+
+test('Seerr TV detail normalizes runtime, networks and both season field conventions', async () => {
+  for (const camelCase of [true, false]) {
+    const { calls, fetch } = mock([{
+      id: 3, name: 'Series', status: 'Returning Series', networks: [{ name: 'Network' }],
+      ...(camelCase ? { firstAirDate: '2024-01-02', originalName: 'Original series',
+        episodeRunTime: [45, 50], voteAverage: 7, originalLanguage: 'en',
+        seasons: [{ seasonNumber: 1, episodeCount: 6, airDate: '2024-01-02', posterPath: '/s.jpg', name: 'One', overview: 'Season' }] }
+        : { first_air_date: '2024-01-02', original_name: 'Original series',
+          episode_run_time: [45, 50], vote_average: 7, original_language: 'en',
+          seasons: [{ season_number: 1, episode_count: 6, air_date: '2024-01-02', poster_path: '/s.jpg', name: 'One', overview: 'Season' }] }),
+    }]);
+    const tv = await createClients(settings, fetch).mediaSeerr('tv', 3);
+    assert.equal(calls[0].url.pathname, '/proxy/seerr/api/v1/tv/3');
+    assert.equal(tv.runtime, 45);
+    assert.equal(tv.originalTitle, 'Original series');
+    assert.equal(tv.releaseDate, '2024-01-02');
+    assert.equal(tv.rating, 7);
+    assert.equal(tv.language, 'en');
+    assert.equal(tv.mediaStatus, 'Unknown');
+    assert.deepEqual(tv.networks, ['Network']);
+    assert.deepEqual(tv.seasons, [{ number: 1, name: 'One', episodeCount: 6,
+      airDate: '2024-01-02', overview: 'Season', posterPath: '/s.jpg' }]);
+  }
+});
+
+test('Seerr people retain full biography, normalize known-for and sort, deduplicate and cap credits at 36', async () => {
+  const biography = 'A full biography. '.repeat(100);
+  const { fetch } = mock([{
+    id: 42, name: 'Person', biography, birthday: '1970-01-02', deathday: '2020-03-04',
+    placeOfBirth: 'City', knownForDepartment: 'Acting', profilePath: '/p.jpg', popularity: 12,
+    known_for: [{ id: 1, media_type: 'movie', title: 'Known', poster_path: '/k.jpg' }],
+  }, { cast: [null, { id: 99, mediaType: 'tv', firstAirDate: '2026-01-01' },
+    ...Array.from({ length: 40 }, (_, i) => ({ id: i, mediaType: 'movie', releaseDate: `2025-01-${String(i % 28 + 1).padStart(2, '0')}` }))],
+    crew: [{ id: 99, media_type: 'tv', first_air_date: '2026-01-01' }] }]);
+  const person = await createClients(settings, fetch).personSeerr(42);
+  assert.equal(person.biography, biography);
+  assert.equal(person.overview, biography);
+  assert.equal(person.birthday, '1970-01-02');
+  assert.equal(person.deathday, '2020-03-04');
+  assert.equal(person.birthplace, 'City');
+  assert.equal(person.department, 'Acting');
+  assert.equal(person.profilePath, '/p.jpg');
+  assert.equal(person.posterPath, '/p.jpg');
+  assert.equal(person.popularity, 12);
+  assert.equal(person.knownFor[0].posterPath, '/k.jpg');
+  assert.equal(person.credits.length, 36);
+  assert.equal(person.credits[0].id, '99');
+  assert.equal(person.credits[1].id, '27');
+  assert.equal(new Set(person.credits.map((item) => `${item.type}:${item.id}`)).size, 36);
+});
+
+test('Seerr person keeps successful biography when combined credits fails', async () => {
+  const { fetch } = mock([{ id: 1, biography: 'Keep me', place_of_birth: 'Town',
+    known_for_department: 'Directing', profile_path: '/person.jpg' }, new Error('secret-seerr')]);
+  const person = await createClients(settings, fetch).personSeerr(1);
+  assert.equal(person.biography, 'Keep me');
+  assert.equal(person.birthplace, 'Town');
+  assert.equal(person.department, 'Directing');
+  assert.deepEqual(person.credits, []);
+});
+
+test('Seerr search is bounded and returns image paths, never remote image URLs', async () => {
+  const { calls, fetch } = mock([{ results: Array.from({ length: 30 }, (_, id) => ({
+    id, mediaType: 'person', profilePath: 'https://untrusted.example/image.jpg',
+    backdrop_path: '//untrusted.example/image.jpg', knownForDepartment: 'Acting',
+  })) }]);
+  const items = await createClients(settings, fetch).searchSeerr('x');
+  assert.equal(items.length, 20);
+  assert.equal(items[0].posterPath, '');
+  assert.equal(items[0].backdropPath, '');
+  assert.equal(items[0].department, 'Acting');
+  assert.equal(calls.length, 1);
 });
 
 test('every request uses a four-second AbortSignal timeout', async () => {
