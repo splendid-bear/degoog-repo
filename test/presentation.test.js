@@ -4,6 +4,19 @@ import { renderProfile, renderAlternatives } from '../plugins/media-library/pres
 
 const movie = { source: 'seerr', type: 'movie', title: 'Arrival', href: 'https://seerr.test/movie/1', posterPath: '/poster.jpg' };
 
+test('service actions and rating tiles include bundled decorative brand marks', () => {
+  const html = renderProfile({ ...movie, jellyfinHref: 'https://jellyfin.test/item/1', homepage: 'https://film.test', imdbId: 'tt1', ratings: [
+    { source: 'tmdb', label: 'TMDb', value: 7.1, max: 10 },
+    { source: 'imdb', label: 'IMDb', value: 7.2, max: 10 },
+    { source: 'rottenTomatoes', label: 'Rotten Tomatoes critics', value: 73, max: 100 },
+    { source: 'rottenTomatoes', label: 'Rotten Tomatoes audience', value: 72, max: 100 },
+  ] });
+  for (const service of ['seerr', 'jellyfin', 'website', 'tmdb', 'imdb', 'rottenTomatoes', 'rottenTomatoesAudience']) assert.ok(html.includes(`ml-brand-${service}`), service);
+  assert.ok(html.includes('ml-score-heading'));
+  assert.ok(html.includes('aria-hidden="true" focusable="false" class="ml-brand-icon"'));
+  assert.ok(!html.includes('<use'));
+});
+
 test('movie profile includes cinematic artwork and normalized details', () => {
   const html = renderProfile({ ...movie, backdropPath: '/backdrop.jpg', overview: 'Visitors arrive.', tagline: 'Why are they here?', year: 2016, rating: 7.96, runtime: 116, genres: ['Drama', 'Science Fiction'], originalTitle: 'Arrival original', releaseDate: '2016-11-11', language: 'en', productionCompanies: ['Studio'], crew: ['Denis Villeneuve'], status: 'Released', mediaStatus: 'Available', homepage: 'https://film.test', imdbId: 'tt2543164', cast: [{ name: 'Amy Adams', role: 'Louise', href: '/person/1', posterPath: '/amy.jpg' }] });
   for (const text of ['Arrival', 'Visitors arrive.', 'Why are they here?', '2016', '8.0/10', '116 min', 'Drama, Science Fiction', 'Arrival original', '2016-11-11', 'en', 'Studio', 'Denis Villeneuve', 'Released', 'Available', 'Amy Adams', 'Louise', 'Official website', 'IMDb']) assert.ok(html.includes(text), text);

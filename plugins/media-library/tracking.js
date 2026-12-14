@@ -1,3 +1,5 @@
+import { brandIcon } from './brands.js';
+
 const STATUSES = ['Planning', 'In progress', 'Paused', 'Completed', 'Dropped'];
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g,
   (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -21,7 +23,7 @@ function link(value) {
   try {
     const url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
-    return `<a class="ml-button" href="${escape(value)}" target="_blank" rel="noopener noreferrer">Open in Yamtrack</a>`;
+    return `<a class="ml-button ml-brand-yamtrack" href="${escape(value)}" target="_blank" rel="noopener noreferrer">${brandIcon('yamtrack')}<span>Open in Yamtrack</span></a>`;
   } catch { return ''; }
 }
 

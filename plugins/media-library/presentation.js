@@ -1,4 +1,5 @@
 import { renderTracking } from './tracking.js';
+import { brandIcon, brandClass } from './brands.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g,
   (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -63,13 +64,14 @@ const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : '';
 
 function ratings(item) {
   const entries = item.ratings == null
-    ? [{ label: 'TMDb', value: item.rating, max: 10 }]
+    ? [{ source: 'tmdb', label: 'TMDb', value: item.rating, max: 10 }]
     : list(item.ratings);
   const tiles = entries.filter((entry) => entry && typeof entry.value === 'number'
     && Number.isFinite(entry.value) && [10, 100].includes(entry.max)
     && entry.value >= 0 && entry.value <= entry.max).map((entry) => {
     const score = entry.max === 10 ? `${entry.value.toFixed(1)}/10` : `${entry.value}%`;
-    return `<li class="ml-score">${link(entry.url, `<span class="ml-score-label">${escape(entry.label || entry.source)}</span><strong class="ml-score-value">${escape(score)}</strong>`, 'ml-score-link')}</li>`;
+    const service = entry.source === 'rottenTomatoes' && /audience/i.test(entry.label || '') ? 'rottenTomatoesAudience' : entry.source;
+    return `<li class="ml-score ${brandClass(service)}">${link(entry.url, `<span class="ml-score-heading">${brandIcon(service)}<span class="ml-score-label">${escape(entry.label || entry.source)}</span></span><strong class="ml-score-value">${escape(score)}</strong>`, 'ml-score-link')}</li>`;
   });
   return tiles.length ? `<section class="ml-section ml-ratings"><h3>Ratings</h3><ul class="ml-scores">${tiles.join('')}</ul></section>` : '';
 }
@@ -78,11 +80,11 @@ function actions(item) {
   const jellyfin = item.jellyfinHref || (item.source === 'jellyfin' ? item.href : '');
   const seerr = item.seerrHref || (item.source !== 'jellyfin' ? item.href : '');
   const entries = item.source === 'jellyfin'
-    ? [[jellyfin, 'Open in Jellyfin'], [seerr, 'Open in Seerr']]
-    : [[seerr, 'Open in Seerr'], [jellyfin, 'Open in Jellyfin']];
-  if (item.homepage) entries.push([item.homepage, 'Official website']);
-  if (/^tt\d+$/.test(item.imdbId || '')) entries.push([`https://www.imdb.com/title/${item.imdbId}/`, 'IMDb']);
-  return `<div class="ml-actions">${entries.filter(([href]) => safeUrl(href)).map(([href, label]) => link(href, escape(label), 'ml-button')).join('')}</div>`;
+    ? [[jellyfin, 'Open in Jellyfin', 'jellyfin'], [seerr, 'Open in Seerr', 'seerr']]
+    : [[seerr, 'Open in Seerr', 'seerr'], [jellyfin, 'Open in Jellyfin', 'jellyfin']];
+  if (item.homepage) entries.push([item.homepage, 'Official website', 'website']);
+  if (/^tt\d+$/.test(item.imdbId || '')) entries.push([`https://www.imdb.com/title/${item.imdbId}/`, 'IMDb', 'imdb']);
+  return `<div class="ml-actions">${entries.filter(([href]) => safeUrl(href)).map(([href, label, service]) => link(href, `${brandIcon(service)}<span>${escape(label)}</span>`, `ml-button ${brandClass(service)}`)).join('')}</div>`;
 }
 
 function seasonCard(season, signProxy) {

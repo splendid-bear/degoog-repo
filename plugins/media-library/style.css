@@ -31,6 +31,20 @@
 .media-library .ml-button:first-child { color: white; background: var(--ml-accent); border-color: transparent; }
 .media-library :where(a, summary):focus-visible { outline: 3px solid var(--ml-accent); outline-offset: 4px; }
 .media-library .ml-button:hover { filter: brightness(1.12); }
+.media-library .ml-brand-icon { display: inline-block; flex: 0 0 auto; width: 1.4rem; height: 1.4rem; vertical-align: middle; }
+.media-library .ml-button { gap: .6rem; box-shadow: 0 2px 6px #00000008; }
+.media-library .ml-button .ml-brand-icon { padding: .2rem; box-sizing: content-box; border-radius: .4rem; background: color-mix(in srgb, Canvas 92%, transparent); }
+.media-library .ml-score-heading { display: flex; align-items: center; gap: .6rem; min-height: 2rem; }
+.media-library .ml-score-heading .ml-brand-icon { width: 1.75rem; height: 1.75rem; }
+.media-library .ml-brand-seerr { --ml-brand-accent: #a78bfa; }
+.media-library .ml-brand-jellyfin { --ml-brand-accent: #aa5cc3; }
+.media-library .ml-brand-yamtrack { --ml-brand-accent: #2ac89d; }
+.media-library .ml-brand-tmdb { --ml-brand-accent: #01b89a; }
+.media-library .ml-brand-imdb { --ml-brand-accent: #e4b817; }
+.media-library .ml-brand-rottenTomatoes { --ml-brand-accent: #fa320a; }
+.media-library .ml-brand-rottenTomatoesAudience { --ml-brand-accent: #e6a723; }
+.media-library .ml-score[class*="ml-brand-"] { border-top: 3px solid var(--ml-brand-accent, var(--ml-border)); background: linear-gradient(145deg, color-mix(in srgb, var(--ml-brand-accent, var(--ml-accent)) 9%, var(--ml-surface)), var(--ml-surface)); }
+.media-library .ml-button[class*="ml-brand-"]:hover { border-color: var(--ml-brand-accent, var(--ml-accent)); }
 .media-library .ml-body { padding: 0 clamp(1rem, 3vw, 2.5rem) 1.5rem; }
 .media-library .ml-section { margin-top: 1.7rem; }
 .media-library .ml-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
