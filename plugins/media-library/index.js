@@ -1,6 +1,6 @@
 import { createClients, failureReason } from './api.js';
 import { createYamtrackClient, YamtrackError } from './yamtrack.js';
-import { renderProfile, renderAlternatives } from './presentation.js';
+import { renderProfile, renderAlternatives, renderCompact } from './presentation.js';
 
 let settings = {};
 let signProxy = null;
@@ -94,6 +94,7 @@ export const slot = {
     { key: 'yamtrackEnabled', label: 'Enable Yamtrack tracking (optional)', type: 'toggle', default: 'false', description: 'Warning: Yamtrack’s REST API is still in development and may change. Release v0.26.3 does not include it; an API-capable build is required. Follow progress: https://github.com/FuzzyGrim/Yamtrack/issues/488 . This optional integration only reads data, but displays the token owner’s progress and history to everyone who can see this panel.' },
     { key: 'yamtrackUrl', label: 'Yamtrack URL (optional)', type: 'text', placeholder: 'https://yamtrack.example.com' },
     { key: 'yamtrackToken', label: 'Yamtrack API token (optional)', type: 'password', secret: true, description: 'User token from Yamtrack Settings → Integrations. Notes are never displayed. The token can have write permissions, though this plugin only reads.' },
+    { key: 'compactProfile', label: 'Compact profile (370px preview)', type: 'toggle', default: 'false', description: 'Limit profile content to 370px with a Show more / Show less control. Disabled by default; applies to movies, series and people.' },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
   ],
   async init(ctx) {
@@ -151,7 +152,9 @@ export const slot = {
     }
     if (!items.length && !failures.length) return empty();
     const warning = failures.length ? `<p role="status">${escapeHtml(failures.join('. '))}. Check connectivity and API settings.</p>` : '';
-    return { title: '', html: wrapper.replace('{{content}}', () => `${warning}${featured ? renderProfile(featured, signProxy) : ''}${renderAlternatives(items.slice(1), signProxy)}`) };
+    const content = `${featured ? renderProfile(featured, signProxy) : ''}${renderAlternatives(items.slice(1), signProxy)}`;
+    const compact = settings.compactProfile === true || settings.compactProfile === 'true';
+    return { title: '', html: wrapper.replace('{{content}}', () => `${warning}${renderCompact(content, compact)}`) };
   },
 };
 export default { slot };

@@ -9,6 +9,23 @@
   min-width: 0;
 }
 .media-library :where(.ml-profile, .ml-alternatives) { box-sizing: border-box; overflow-wrap: anywhere; }
+.media-library .ml-compact { position: relative; }
+.media-library .ml-expand-toggle { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.media-library .ml-compact-content { position: relative; max-height: 370px; overflow: hidden; overflow: clip; }
+.media-library .ml-compact-content::after { content: ''; position: absolute; inset: auto 0 0; height: 5rem; pointer-events: none; background: linear-gradient(transparent, var(--ml-surface)); }
+.media-library .ml-expand-footer { position: relative; display: flex; justify-content: center; padding: .6rem 0; border-top: 1px solid var(--ml-border); }
+.media-library .ml-expand-control { display: inline-flex; align-items: center; justify-content: center; gap: .75rem; min-height: 2.6rem; padding: .1rem 1.4rem; border: 1px solid var(--ml-border); border-radius: 2rem; background: var(--ml-surface); color: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; box-shadow: 0 3px 12px #0000000a; }
+.media-library .ml-expand-control:hover { border-color: var(--ml-accent); color: var(--ml-accent); }
+.media-library .ml-expand-toggle:focus-visible ~ .ml-expand-footer .ml-expand-control { outline: 3px solid var(--ml-accent); outline-offset: 3px; }
+.media-library .ml-expand-less { display: none; }
+.media-library .ml-expand-chevron { font-size: 1.3rem; line-height: 1; }
+.media-library .ml-expand-toggle:checked ~ .ml-compact-content,
+.media-library .ml-compact-content:focus-within { max-height: none; overflow: visible; }
+.media-library .ml-expand-toggle:checked ~ .ml-compact-content::after,
+.media-library .ml-compact-content:focus-within::after { display: none; }
+.media-library .ml-expand-toggle:checked ~ .ml-expand-footer .ml-expand-more { display: none; }
+.media-library .ml-expand-toggle:checked ~ .ml-expand-footer .ml-expand-less { display: inline; }
+.media-library .ml-expand-toggle:checked ~ .ml-expand-footer .ml-expand-chevron { transform: rotate(180deg); }
 .media-library .ml-profile { border: 1px solid var(--ml-border); border-radius: 1.25rem; overflow: hidden; background: var(--ml-surface); }
 .media-library :where(h2, h3, p) { margin-block: 0 .85rem; }
 .media-library h2 { font-size: clamp(1.7rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.035em; }

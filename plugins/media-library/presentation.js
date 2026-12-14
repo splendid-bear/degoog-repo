@@ -106,6 +106,14 @@ export function renderProfile(item, signProxy = null) {
   return `<article class="ml-profile${person ? ' ml-person' : ''}"><div class="ml-hero">${!person && item.backdropPath ? `<div class="ml-backdrop" aria-hidden="true">${image(item.backdropPath, '', 'w780', signProxy)}</div>` : ''}<div class="ml-hero-content"><div class="ml-main-poster">${image(item.posterPath, item.title, 'w342', signProxy)}</div><div class="ml-intro"><p class="ml-eyebrow">${escape(meta.filter(Boolean).join(' · '))}</p><h2>${escape(item.title || 'Untitled')}</h2>${availability ? `<span class="ml-availability">${escape(availability)}</span>` : ''}${item.tagline && !person ? `<p class="ml-tagline">${escape(item.tagline)}</p>` : ''}${!person && list(item.genres).length ? `<p class="ml-genres">${escape(names(item.genres))}</p>` : ''}${person ? biography(item.biography || item.overview) : `${item.overview ? `<section class="ml-plot"><h3>Overview</h3><p>${escape(item.overview)}</p></section>` : ''}${directors ? `<p><strong>Directed by</strong> ${escape(directors)}</p>` : ''}`}${actions(item)}</div></div></div><div class="ml-body">${person ? '' : `${ratings(item)}${renderTracking(item.tracking)}`}${person ? `${rail('Known for', item.knownFor, (entry) => tile(entry, signProxy))}${rail('Credits', item.credits, (entry) => tile(entry, signProxy))}` : `${rail('Cast', item.cast, (entry) => tile(entry, signProxy, true))}${item.type === 'tv' ? rail('Seasons', item.seasons, (entry) => seasonCard(entry, signProxy)) : ''}`}${facts(details)}</div></article>`;
 }
 
+let compactId = 0;
+
+export function renderCompact(content, enabled = false) {
+  if (!enabled || !content) return content;
+  const id = `ml-expand-${++compactId}`;
+  return `<div class="ml-compact"><input class="ml-expand-toggle" type="checkbox" id="${id}" aria-label="Show full media profile" aria-controls="${id}-content"><div class="ml-compact-content" id="${id}-content">${content}</div><div class="ml-expand-footer"><label class="ml-expand-control" for="${id}"><span class="ml-expand-more">Show more</span><span class="ml-expand-less">Show less</span><span class="ml-expand-chevron" aria-hidden="true">⌄</span></label></div></div>`;
+}
+
 export function renderAlternatives(items, signProxy = null) {
   const entries = list(items);
   return entries.length ? `<aside class="ml-alternatives" aria-label="Other matches">${rail('Other matches', entries, (entry) => tile(entry, signProxy), false)}</aside>` : '';

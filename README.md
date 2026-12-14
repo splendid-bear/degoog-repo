@@ -29,6 +29,10 @@ The basic library integration has been confirmed working by the user. The rich-p
 
 With the default setting, movie-related keywords or IMDb/TMDb web-result hosts trigger a **text search**. TMDb result IDs boost candidates returned by text search; IMDb IDs are not resolved. This version can still show ambiguous matches, with alternatives below the featured profile. API and browser links currently share each service's configured URL; that URL must be reachable both from degoog's server and your browser. Reverse-proxy URL subpaths are supported. Avoid redirecting URLs: API redirects are rejected to protect credentials.
 
+## Optional compact profiles
+
+Enable **Compact profile (370px preview)** in plugin settings to cap the profile and alternative matches at 370px of content, with a fade and a Show more / Show less control beneath it. The control itself is outside the 370px content area. Disabled by default. It applies to movies, series and people and does not change request counts. Warnings remain visible outside the collapsed area. The control uses a native checkbox styled as a disclosure control (Space toggles it) without JavaScript; keyboard focus entering profile links also reveals the content so focused links cannot stay clipped. It resets for each newly rendered panel.
+
 ## Optional Yamtrack tracking
 
 Requires an API-capable Yamtrack build. This client was verified against development commit [`133c7c2`](https://github.com/FuzzyGrim/Yamtrack/tree/133c7c2956aad02b5d91de88c4420dcdcc1c1613); release **v0.26.3 does not expose this REST API**. The development API may change. Do not assume the standard release or a particular Docker tag includes it.
