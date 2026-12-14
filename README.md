@@ -9,6 +9,8 @@ A starter **server-side slot plugin** following the extension structure used by 
 - Cross-service merging using TMDb IDs and media type, never ambiguous title matching.
 - Partial results if a server fails; escaped HTML and server-only credentials.
 - A featured profile with poster/backdrop, genres, rounded rating, runtime, release date, directors and cast portraits.
+- Separate TMDb, IMDb (movies), Rotten Tomatoes critics and audience rating tiles when returned by Seerr. Movies use Seerr's optional `ratingscombined` endpoint; TV uses `ratings`. Missing/failed ratings do not prevent profile rendering. Seerr may contact its upstream rating providers; the plugin needs no extra provider keys.
+- Movie budget and box-office revenue in USD, TMDb vote counts, release/production status distinct from library/Seerr availability, request counts, regional certifications and TV first/last air dates when available. Budget/revenue values of zero or missing are omitted; financial data does not represent profit.
 - Actor profiles with photographs, expandable biographies, personal facts and dated filmography poster rails.
 - Series season cards, expandable collections and up to eight alternative matches.
 - Exact title/name and media-intent ranking; TMDb result IDs boost matching candidates. Only the featured entry receives detail requests.

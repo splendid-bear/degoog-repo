@@ -33,6 +33,12 @@
 .media-library .ml-button:hover { filter: brightness(1.12); }
 .media-library .ml-body { padding: 0 clamp(1rem, 3vw, 2.5rem) 1.5rem; }
 .media-library .ml-section { margin-top: 1.7rem; }
+.media-library .ml-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.media-library .ml-score { padding: 1rem; border: 1px solid var(--ml-border); border-radius: .8rem; background: linear-gradient(145deg, color-mix(in srgb, var(--ml-accent) 8%, var(--ml-surface)), var(--ml-surface)); }
+.media-library .ml-score-link { display: block; color: inherit; text-decoration: none; border-radius: .2rem; }
+.media-library .ml-score-link:hover .ml-score-label { text-decoration: underline; }
+.media-library .ml-score-label { display: block; font-size: .8rem; font-weight: 650; opacity: .8; }
+.media-library .ml-score-value { display: block; margin-top: .5rem; font-size: 1.65rem; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
 .media-library .ml-rail { display: flex; gap: 1rem; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; padding: .3rem .2rem 1rem; margin: 0; list-style: none; scrollbar-width: thin; }
 .media-library .ml-tile { flex: 0 0 8.5rem; min-width: 0; scroll-snap-align: start; }
 .media-library .ml-tile-link { display: block; color: inherit; text-decoration: none; border-radius: .6rem; }

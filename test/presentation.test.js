@@ -78,6 +78,51 @@ test('source-appropriate primary links and all links have safe rel attributes', 
   for (const href of ['javascript:x', '//evil.test', 'https://user:pass@evil.test', '/\\evil.test', 'https://ok.test/\n']) assert.ok(!renderProfile({ ...movie, href }).includes('<a '));
 });
 
+test('ratings show faithful provider labels, scales and safe optional links without duplicate TMDb', () => {
+  const html = renderProfile({ ...movie, rating: 9, ratings: [
+    { source: 'tmdb', label: 'TMDb', value: 7.9, max: 10 },
+    { source: 'imdb', label: 'IMDb', value: 8, max: 10, url: 'https://imdb.com/title/tt1/?a=1&b=2' },
+    { label: 'Rotten Tomatoes critics', value: 94, max: 100 },
+    { label: 'Rotten Tomatoes audience <fans>', value: 0, max: 100, url: 'javascript:bad' },
+  ] });
+  for (const text of ['Ratings', '7.9/10', '8.0/10', '94%', '0%', 'Rotten Tomatoes critics', 'Rotten Tomatoes audience &lt;fans&gt;', '?a=1&amp;b=2']) assert.ok(html.includes(text), text);
+  assert.equal((html.match(/>TMDb</g) || []).length, 1);
+  assert.ok(!html.includes('9.0/10'));
+  assert.ok(!html.includes('javascript:'));
+  assert.match(html, /class="ml-score-link"[^>]+rel="noopener noreferrer"/);
+});
+
+test('ratings reject invalid numbers, scales and ranges; legacy fallback only when absent', () => {
+  assert.match(renderProfile({ ...movie, rating: 8 }), /8.0\/10/);
+  for (const ratings of [[], [null], [
+    ...[-1, 11, NaN, Infinity, '8', null, false].map((value) => ({ value, max: 10 })),
+    { value: 101, max: 100 }, { value: 5, max: 5 }, { value: 5, max: '10' },
+  ]]) assert.ok(!renderProfile({ ...movie, rating: 8, ratings }).includes('<h3>Ratings</h3>'));
+  for (const url of ['//evil.test', 'data:text/html,bad', 'https://user:pass@evil.test', '/\\evil.test', 'https://evil.test/\n']) {
+    const html = renderProfile({ type: 'movie', ratings: [{ label: '<b>"&', value: 0, max: 10, url }] });
+    assert.ok(!html.includes('<a '));
+    assert.ok(html.includes('&lt;b&gt;&quot;&amp;'));
+    assert.ok(html.includes('0.0/10'));
+  }
+});
+
+test('enriched details separate statuses and preserve zero counts, TV dates and country certifications', () => {
+  const html = renderProfile({ ...movie, type: 'tv', productionStatus: 'Returning <Series>', status: 'In library', mediaStatus: 'Available', originalLanguage: 'fr', voteCount: 0, requestCount: 0, firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', releaseDetails: [{ country: 'US', certification: 'TV-14' }, { country: '<GB>', certification: '<12>' }, { country: 'CA', certification: '', releaseDate: '2020-01-01' }] });
+  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02', 'Last air date</dt><dd>2025-03-04', 'Certification (US)</dt><dd>TV-14', 'Certification (&lt;GB&gt;)</dt><dd>&lt;12&gt;']) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes('Certification (CA)'));
+});
+
+test('financial details format positive finite USD only and omit missing metadata', () => {
+  const html = renderProfile({ ...movie, budget: 47000000.4, revenue: 203388186 });
+  assert.match(html, /Budget<\/dt><dd>\$47,000,000/);
+  assert.match(html, /Box office<\/dt><dd>\$203,388,186/);
+  assert.ok(!/profit/i.test(html));
+  for (const value of [undefined, null, 0, -1, Infinity, -Infinity, NaN, '100', true]) {
+    const missing = renderProfile({ ...movie, budget: value, revenue: value });
+    for (const label of ['Budget', 'Box office', 'Vote count', 'Requests', 'First air date', 'Last air date', 'Certification', 'Release/production status', 'Ratings']) assert.ok(!missing.includes(`<h3>${label}</h3>`) && !missing.includes(`<dt>${label}</dt>`), label);
+  }
+});
+
 test('alternatives are a compact labeled poster rail, not a switcher', () => {
   const html = renderAlternatives([movie, { title: '<Other>', href: 'javascript:bad' }], (url) => `/proxy?url=${encodeURIComponent(url)}`);
   assert.match(html, /Other matches/);

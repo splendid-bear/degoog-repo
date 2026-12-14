@@ -55,6 +55,23 @@ function facts(entries) {
   return rows.length ? `<section class="ml-section ml-facts"><h3>Details</h3><dl>${rows.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : '';
 }
 
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const money = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? usd.format(value) : '';
+const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : '';
+
+function ratings(item) {
+  const entries = item.ratings == null
+    ? [{ label: 'TMDb', value: item.rating, max: 10 }]
+    : list(item.ratings);
+  const tiles = entries.filter((entry) => entry && typeof entry.value === 'number'
+    && Number.isFinite(entry.value) && [10, 100].includes(entry.max)
+    && entry.value >= 0 && entry.value <= entry.max).map((entry) => {
+    const score = entry.max === 10 ? `${entry.value.toFixed(1)}/10` : `${entry.value}%`;
+    return `<li class="ml-score">${link(entry.url, `<span class="ml-score-label">${escape(entry.label || entry.source)}</span><strong class="ml-score-value">${escape(score)}</strong>`, 'ml-score-link')}</li>`;
+  });
+  return tiles.length ? `<section class="ml-section ml-ratings"><h3>Ratings</h3><ul class="ml-scores">${tiles.join('')}</ul></section>` : '';
+}
+
 function actions(item) {
   const jellyfin = item.jellyfinHref || (item.source === 'jellyfin' ? item.href : '');
   const seerr = item.seerrHref || (item.source !== 'jellyfin' ? item.href : '');
@@ -74,15 +91,15 @@ function seasonCard(season, signProxy) {
 export function renderProfile(item, signProxy = null) {
   if (!item || typeof item !== 'object') return '';
   const person = item.type === 'person';
-  const rating = item.rating !== '' && item.rating != null && Number.isFinite(Number(item.rating)) ? Number(item.rating).toFixed(1) : '';
+
   const directors = names(item.crew);
   const meta = person ? [item.department] : [item.type === 'tv' ? 'Series' : 'Movie', item.year,
-    item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : '', rating ? `★ ${rating}/10` : ''];
+    item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : ''];
   const availability = person ? '' : item.mediaStatus || item.status;
   const details = person
     ? [['Known for', item.department], ['Born', item.birthday], ['Died', item.deathday], ['Birthplace', item.birthplace]]
-    : [['Original title', item.originalTitle], ['Release date', item.releaseDate], ['Language', item.language], ['Runtime', item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : ''], ['Directors', directors], ['Production companies', names(item.productionCompanies)], ['Networks', names(item.networks)], ['Status', item.status], ['Availability', item.mediaStatus]];
-  return `<article class="ml-profile${person ? ' ml-person' : ''}"><div class="ml-hero">${!person && item.backdropPath ? `<div class="ml-backdrop" aria-hidden="true">${image(item.backdropPath, '', 'w780', signProxy)}</div>` : ''}<div class="ml-hero-content"><div class="ml-main-poster">${image(item.posterPath, item.title, 'w342', signProxy)}</div><div class="ml-intro"><p class="ml-eyebrow">${escape(meta.filter(Boolean).join(' · '))}</p><h2>${escape(item.title || 'Untitled')}</h2>${availability ? `<span class="ml-availability">${escape(availability)}</span>` : ''}${item.tagline && !person ? `<p class="ml-tagline">${escape(item.tagline)}</p>` : ''}${!person && list(item.genres).length ? `<p class="ml-genres">${escape(names(item.genres))}</p>` : ''}${person ? biography(item.biography || item.overview) : `${item.overview ? `<section class="ml-plot"><h3>Overview</h3><p>${escape(item.overview)}</p></section>` : ''}${directors ? `<p><strong>Directed by</strong> ${escape(directors)}</p>` : ''}`}${actions(item)}</div></div></div><div class="ml-body">${person ? `${rail('Known for', item.knownFor, (entry) => tile(entry, signProxy))}${rail('Credits', item.credits, (entry) => tile(entry, signProxy))}` : `${rail('Cast', item.cast, (entry) => tile(entry, signProxy, true))}${item.type === 'tv' ? rail('Seasons', item.seasons, (entry) => seasonCard(entry, signProxy)) : ''}`}${facts(details)}</div></article>`;
+    : [['Original title', item.originalTitle], ['Release date', item.releaseDate], ['Original language', item.originalLanguage || item.language], ['Runtime', item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : ''], ['Directors', directors], ['Production companies', names(item.productionCompanies)], ['Networks', names(item.networks)], ['Release/production status', item.productionStatus], ['Library status', item.status], ['Availability', item.mediaStatus], ['Budget', money(item.budget)], ['Box office', money(item.revenue)], ['Vote count', count(item.voteCount)], ['Requests', count(item.requestCount)], ...(item.type === 'tv' ? [['First air date', item.firstAirDate], ['Last air date', item.lastAirDate]] : []), ...list(item.releaseDetails).filter((entry) => entry.country && entry.certification).map((entry) => [`Certification (${entry.country})`, entry.certification])];
+  return `<article class="ml-profile${person ? ' ml-person' : ''}"><div class="ml-hero">${!person && item.backdropPath ? `<div class="ml-backdrop" aria-hidden="true">${image(item.backdropPath, '', 'w780', signProxy)}</div>` : ''}<div class="ml-hero-content"><div class="ml-main-poster">${image(item.posterPath, item.title, 'w342', signProxy)}</div><div class="ml-intro"><p class="ml-eyebrow">${escape(meta.filter(Boolean).join(' · '))}</p><h2>${escape(item.title || 'Untitled')}</h2>${availability ? `<span class="ml-availability">${escape(availability)}</span>` : ''}${item.tagline && !person ? `<p class="ml-tagline">${escape(item.tagline)}</p>` : ''}${!person && list(item.genres).length ? `<p class="ml-genres">${escape(names(item.genres))}</p>` : ''}${person ? biography(item.biography || item.overview) : `${item.overview ? `<section class="ml-plot"><h3>Overview</h3><p>${escape(item.overview)}</p></section>` : ''}${directors ? `<p><strong>Directed by</strong> ${escape(directors)}</p>` : ''}`}${actions(item)}</div></div></div><div class="ml-body">${person ? '' : ratings(item)}${person ? `${rail('Known for', item.knownFor, (entry) => tile(entry, signProxy))}${rail('Credits', item.credits, (entry) => tile(entry, signProxy))}` : `${rail('Cast', item.cast, (entry) => tile(entry, signProxy, true))}${item.type === 'tv' ? rail('Seasons', item.seasons, (entry) => seasonCard(entry, signProxy)) : ''}`}${facts(details)}</div></article>`;
 }
 
 export function renderAlternatives(items, signProxy = null) {

@@ -155,6 +155,53 @@ function seerrItem(item, base, forcedType, includeKnownFor = true) {
   };
 }
 
+function positiveNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function count(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function ratingUrl(value, host) {
+  try {
+    if (typeof value !== 'string') return '';
+    const url = new URL(value);
+    return url.protocol === 'https:' && [host, `www.${host}`].includes(url.hostname) &&
+      !url.username && !url.password && !url.port ? url.href : '';
+  } catch { return ''; }
+}
+
+// Seerr movie ratingscombined wraps rt/imdb; TV ratings returns RTRating directly.
+function ratings(item, data, type) {
+  const result = [];
+  const add = (source, label, value, max, url = '') => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max) return;
+    result.push({ source, label, value, max, ...(url ? { url } : {}) });
+  };
+  add('tmdb', 'TMDb', item.voteAverage ?? item.vote_average, 10);
+  const rt = type === 'movie' ? data?.rt : data;
+  add('rottenTomatoes', 'Rotten Tomatoes critics', rt?.criticsScore, 100,
+    ratingUrl(rt?.url, 'rottentomatoes.com'));
+  add('rottenTomatoes', 'Rotten Tomatoes audience', rt?.audienceScore, 100,
+    ratingUrl(rt?.url, 'rottentomatoes.com'));
+  if (type === 'movie') add('imdb', 'IMDb', data?.imdb?.criticsScore, 10,
+    ratingUrl(data?.imdb?.url, 'imdb.com'));
+  return result;
+}
+
+function releaseDetails(item, type) {
+  if (type === 'tv') return list(item.contentRatings?.results).filter(Boolean)
+    .map((entry) => ({ country: text(entry.iso_3166_1), certification: text(entry.rating) }))
+    .filter((entry) => entry.country && entry.certification);
+  return list(item.releases?.results).filter(Boolean).flatMap((entry) =>
+    list(entry.release_dates).filter(Boolean).map((release) => ({
+      country: text(entry.iso_3166_1), certification: text(release.certification),
+      releaseDate: text(release.release_date),
+      type: Number.isInteger(release.type) && release.type >= 1 && release.type <= 6 ? release.type : null,
+    }))).filter((entry) => entry.country && (entry.certification || entry.releaseDate));
+}
+
 /** Server-side clients. Missing URL/key pairs disable the corresponding service. */
 export function createClients(settings = {}, fetchFn = globalThis.fetch) {
   if (!settings || typeof settings !== 'object') throw new Error('Invalid configuration');
@@ -243,7 +290,12 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
       if (!seerr.enabled) return null;
       try {
         if (!['movie', 'tv'].includes(type)) throw new Error('Invalid media type');
-        const item = await get(seerr, 'seerr', `api/v1/${type}/${segment(id)}`);
+        const path = `api/v1/${type}/${segment(id)}`;
+        const [item, ratingData] = await Promise.all([
+          get(seerr, 'seerr', path),
+          get(seerr, 'seerr', `${path}/${type === 'movie' ? 'ratingscombined' : 'ratings'}`)
+            .catch(() => null),
+        ]);
         const normalized = seerrItem(item, seerr.base, type);
         if (!normalized) throw new Error();
         return {
@@ -260,6 +312,16 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
           homepage: text(item.homepage),
           imdbId: text(item.externalIds?.imdbId || item.external_ids?.imdb_id || item.imdbId || item.imdb_id),
           mediaStatus: normalized.status,
+          productionStatus: text(item.status),
+          budget: type === 'movie' ? positiveNumber(item.budget) : null,
+          revenue: type === 'movie' ? positiveNumber(item.revenue) : null,
+          voteCount: count(item.voteCount ?? item.vote_count),
+          originalLanguage: text(item.originalLanguage || item.original_language),
+          ratings: ratings(item, ratingData, type),
+          requestCount: Array.isArray(item.mediaInfo?.requests) ? item.mediaInfo.requests.length : null,
+          releaseDetails: releaseDetails(item, type),
+          firstAirDate: text(item.firstAirDate || item.first_air_date),
+          lastAirDate: text(item.lastAirDate || item.last_air_date),
           seasons: list(item.seasons).filter(Boolean).map((season) => ({
             number: season.seasonNumber ?? season.season_number ?? null,
             name: text(season.name),

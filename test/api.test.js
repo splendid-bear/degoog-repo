@@ -251,7 +251,9 @@ test('Seerr movie detail normalizes camelCase fields and availability separately
       crew: [{ name: 'Director', job: 'Director' }, { name: 'Writer', job: 'Writer' }] },
   }]);
   const movie = await createClients(settings, fetch).mediaSeerr('movie', 8);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url.pathname, '/proxy/seerr/api/v1/movie/8/ratingscombined');
+  checkRequest(calls[1], 'seerr');
   assert.equal(calls[0].url.pathname, '/proxy/seerr/api/v1/movie/8');
   checkRequest(calls[0], 'seerr');
   assert.equal(movie.title, 'Film');
@@ -352,6 +354,95 @@ test('Seerr search is bounded and returns image paths, never remote image URLs',
   assert.equal(calls.length, 1);
 });
 
+test('Seerr enrichment maps verified movie ratings, financials and country-specific releases', async () => {
+  const { fetch } = mock([{
+    id: 8, voteAverage: 8, voteCount: 123, budget: 100000, revenue: 200000,
+    originalLanguage: 'fr', status: 'Released', mediaInfo: { status: 5, requests: [{ id: 1 }] },
+    releases: { results: [{ iso_3166_1: 'US', release_dates: [
+      { certification: 'PG', release_date: '2025-03-04T00:00:00Z', type: 3 },
+    ] }] },
+  }, {
+    rt: { criticsScore: 90, audienceScore: 85, url: 'https://www.rottentomatoes.com/m/film' },
+    imdb: { criticsScore: 7.8, criticsScoreCount: 100, url: 'https://www.imdb.com/title/tt123' },
+  }]);
+  const movie = await createClients(settings, fetch).mediaSeerr('movie', 8);
+  assert.deepEqual(movie.ratings, [
+    { source: 'tmdb', label: 'TMDb', value: 8, max: 10 },
+    { source: 'rottenTomatoes', label: 'Rotten Tomatoes critics', value: 90, max: 100, url: 'https://www.rottentomatoes.com/m/film' },
+    { source: 'rottenTomatoes', label: 'Rotten Tomatoes audience', value: 85, max: 100, url: 'https://www.rottentomatoes.com/m/film' },
+    { source: 'imdb', label: 'IMDb', value: 7.8, max: 10, url: 'https://www.imdb.com/title/tt123' },
+  ]);
+  assert.equal(movie.budget, 100000);
+  assert.equal(movie.revenue, 200000);
+  assert.equal(movie.voteCount, 123);
+  assert.equal(movie.originalLanguage, 'fr');
+  assert.equal(movie.productionStatus, 'Released');
+  assert.equal(movie.mediaStatus, 'Available');
+  assert.equal(movie.requestCount, 1);
+  assert.deepEqual(movie.releaseDetails, [{ country: 'US', certification: 'PG', releaseDate: '2025-03-04T00:00:00Z', type: 3 }]);
+});
+
+test('Seerr TV ratings are unwrapped, country certifications and air dates are retained', async () => {
+  const { calls, fetch } = mock([
+    { id: 3, firstAirDate: '2020-01-01', lastAirDate: '2025-01-01',
+      contentRatings: { results: [{ iso_3166_1: 'US', rating: 'TV-14' }] } },
+    { criticsScore: 0, audienceScore: 100, imdb: { criticsScore: 9 } },
+  ]);
+  const tv = await createClients(settings, fetch).mediaSeerr('tv', 3);
+  assert.equal(calls[1].url.pathname, '/proxy/seerr/api/v1/tv/3/ratings');
+  assert.deepEqual(tv.ratings.map(({ value }) => value), [0, 100]);
+  assert.deepEqual(tv.releaseDetails, [{ country: 'US', certification: 'TV-14' }]);
+  assert.equal(tv.firstAirDate, '2020-01-01');
+  assert.equal(tv.lastAirDate, '2025-01-01');
+  assert.equal(tv.budget, null);
+  assert.equal(tv.requestCount, null);
+});
+
+test('Seerr optional ratings failures never discard base profiles', async () => {
+  for (const type of ['movie', 'tv']) {
+    for (const failure of ['http', 'network', 'json', 'timeout']) {
+      const calls = [];
+      const fetch = async (url, options) => {
+        calls.push({ url: new URL(url), options });
+        if (!url.endsWith('ratings') && !url.endsWith('ratingscombined')) {
+          return { ok: true, json: async () => ({ id: 1, title: 'Retained', voteAverage: 6 }) };
+        }
+        if (failure === 'http') return { ok: false, status: 404 };
+        if (failure === 'network') throw new Error('secret upstream error');
+        return { ok: true, json: async () => {
+          if (failure === 'json') throw new SyntaxError('secret');
+          throw Object.assign(new Error('secret'), { name: 'TimeoutError' });
+        } };
+      };
+      const movie = await createClients(settings, fetch).mediaSeerr(type, 1);
+      assert.equal(movie.title, 'Retained');
+      assert.deepEqual(movie.ratings, [{ source: 'tmdb', label: 'TMDb', value: 6, max: 10 }]);
+      calls.forEach((call) => checkRequest(call, 'seerr'));
+    }
+  }
+});
+
+test('Seerr enrichment rejects invalid numbers and unsafe rating URLs without coercion', async () => {
+  for (const value of [null, '9', {}, -1, NaN, Infinity, 101]) {
+    const { fetch } = mock([{ id: 1, voteAverage: value, voteCount: value,
+      budget: typeof value === 'number' && value === 101 ? 0 : value, revenue: '100',
+      mediaInfo: { requests: {} }, releases: { results: [null, {}] } },
+    { rt: { criticsScore: value, audienceScore: value, url: 'javascript:alert(1)' },
+      imdb: { criticsScore: value, url: 'https://imdb.com.evil.example/' } }]);
+    const movie = await createClients(settings, fetch).mediaSeerr('movie', 1);
+    assert.deepEqual(movie.ratings, []);
+    assert.equal(movie.budget, null);
+    assert.equal(movie.revenue, null);
+    assert.equal(movie.requestCount, null);
+    assert.deepEqual(movie.releaseDetails, []);
+  }
+  for (const url of ['javascript:alert(1)', 'https://imdb.com.evil.example/', 'https://user:pass@imdb.com/', '//imdb.com/']) {
+    const { fetch } = mock([{ id: 1 }, { imdb: { criticsScore: 8, url } }]);
+    const movie = await createClients(settings, fetch).mediaSeerr('movie', 1);
+    assert.deepEqual(movie.ratings, [{ source: 'imdb', label: 'IMDb', value: 8, max: 10 }]);
+  }
+});
+
 test('every request uses a four-second AbortSignal timeout', async () => {
   const original = AbortSignal.timeout;
   const durations = [];
@@ -360,12 +451,14 @@ test('every request uses a four-second AbortSignal timeout', async () => {
     return new AbortController().signal;
   };
   try {
-    const { fetch } = mock([{ Items: [] }, { Items: [] }, { results: [] }, { id: 1 }, { cast: [] }]);
+    const { fetch } = mock([{ Items: [] }, { Items: [] }, { results: [] }, { id: 1 }, { cast: [] }, { id: 1 }, {}, { id: 1 }, {}]);
     const clients = createClients(settings, fetch);
     await clients.searchJellyfin('x');
     await clients.searchSeerr('x');
     await clients.personSeerr(1);
-    assert.deepEqual(durations, [4000, 4000, 4000, 4000, 4000]);
+    await clients.mediaSeerr('movie', 1);
+    await clients.mediaSeerr('tv', 1);
+    assert.deepEqual(durations, Array(9).fill(4000));
   } finally {
     AbortSignal.timeout = original;
   }
