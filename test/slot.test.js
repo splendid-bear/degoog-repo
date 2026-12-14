@@ -4,6 +4,7 @@ import { slot, mergeResults, renderCard, rankResults } from '../plugins/media-li
 
 test('uses the native at-a-glance slot', () => {
   assert.equal(slot.position, 'at-a-glance');
+  assert.deepEqual(slot.slotPositions, ['at-a-glance', 'knowledge-panel', 'above-results']);
 });
 
 test('merges by TMDb id and type, never by title', () => {

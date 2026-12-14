@@ -1,6 +1,6 @@
 # Jellyfin & Seerr for degoog
 
-A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person profiles in degoog's native **At a glance** area. If an existing installation has a saved slot-position override, change its Position setting to **At a glance** after updating. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
+A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person profiles in degoog's native **At a glance** area. The plugin's Position selector supports **At a glance** (the native left-column glance area), **Knowledge panel** (the right-side knowledge area), and **Above results**. Choose the desired position after updating; the default is At a glance. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
 
 ## What works
 
