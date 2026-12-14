@@ -168,9 +168,9 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
   async function get(config, service, path, parameters = {}) {
     try {
       const url = endpoint(config.base, path);
-      for (const [name, value] of Object.entries(parameters)) {
-        url.searchParams.set(name, value);
-      }
+      // Seerr's OpenAPI validator rejects form-style '+' encoding for spaces.
+      url.search = Object.entries(parameters).map(([name, value]) =>
+        `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`).join('&');
       const response = await fetchFn(url.href, {
         method: 'GET',
         headers: service === 'jellyfin'

@@ -104,6 +104,16 @@ test('Jellyfin sanitizes failure of either parallel request', async () => {
   }
 });
 
+test('Seerr search percent-encodes spaces and reserved characters exactly once', async () => {
+  for (const query of ['the matrix', 'Adam Sandler', 'space & time', 'A+B / 100% #?', 'Amélie']) {
+    const { calls, fetch } = mock([{ results: [] }]);
+    await createClients(settings, fetch).searchSeerr(query);
+    assert.equal(calls[0].url.search, `?query=${encodeURIComponent(query)}&page=1`);
+    assert.equal(calls[0].url.searchParams.get('query'), query);
+    assert.ok(!calls[0].url.search.includes('+'));
+  }
+});
+
 test('Seerr search maps relevant types, dates, ratings, links and all statuses', async () => {
   const { calls, fetch } = mock([{ results: [
     ...[1, 2, 3, 4, 5].map((status) => ({
