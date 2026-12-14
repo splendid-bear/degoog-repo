@@ -1,6 +1,7 @@
 {
   "name": "degoog-seerr",
   "private": true,
+  "repo-image": "assets/media-library.svg",
   "type": "module",
   "description": "Jellyfin library and Seerr catalogue panels for degoog.",
 

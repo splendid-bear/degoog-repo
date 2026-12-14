@@ -39,7 +39,7 @@ function preserveFailure(error) {
   return failureReasons.has(error) ? error : new MediaLibraryError();
 }
 const STATUSES = {
-  1: 'Unknown',
+  1: 'Not available in library',
   2: 'Requested',
   3: 'Processing',
   4: 'Partially available',
@@ -151,7 +151,7 @@ function seerrItem(item, base, forcedType, includeKnownFor = true) {
     href: endpoint(base, `${type}/${segment(item.id)}`).href,
     providerIds: { Tmdb: String(item.id) },
     cast: [],
-    status: STATUSES[item.mediaInfo?.status] ?? 'Unknown',
+    status: STATUSES[item.mediaInfo?.status] ?? (item.mediaInfo?.status == null ? 'Not available in library' : 'Unknown'),
   };
 }
 

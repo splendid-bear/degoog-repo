@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Media constellation</title>
+  <desc id="desc">A luminous discovery eye surrounding a play symbol, with a green tracking check: a shared identity for Seerr, Jellyfin and Yamtrack integration.</desc>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#192446"/><stop offset="1" stop-color="#090d20"/></linearGradient>
+    <linearGradient id="spectrum" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#946bff"/><stop offset=".5" stop-color="#7485ff"/><stop offset="1" stop-color="#36d9ec"/></linearGradient>
+    <linearGradient id="progress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#79f0bb"/><stop offset="1" stop-color="#28cba5"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#7169ec" stop-opacity=".32"/><stop offset="1" stop-color="#7169ec" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#base)"/>
+  <rect x="13" y="13" width="486" height="486" rx="111" fill="none" stroke="#a8b6ff" stroke-opacity=".17" stroke-width="2"/>
+  <circle cx="246" cy="244" r="210" fill="url(#halo)"/>
+  <path d="M72 249Q247 66 422 249Q247 432 72 249Z" fill="#141c39" stroke="url(#spectrum)" stroke-width="13" stroke-linejoin="round"/>
+  <circle cx="247" cy="249" r="91" fill="#10172e" stroke="url(#spectrum)" stroke-width="5"/>
+  <path d="M226 196L298 241Q310 249 298 257L226 302Q213 310 213 294V204Q213 188 226 196Z" fill="url(#spectrum)"/>
+  <path d="M180 169A104 104 0 0 1 294 152" fill="none" stroke="#c8c0ff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="372" cy="367" r="62" fill="#0c1428" stroke="#0c1428" stroke-width="14"/>
+  <circle cx="372" cy="367" r="53" fill="url(#progress)"/>
+  <path d="M348 367L365 384L395 351" fill="none" stroke="#112e35" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M368 92V116M356 104H380" stroke="#75d9f1" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="112" cy="363" r="5" fill="#b2a1ff"/>
+  <circle cx="411" cy="160" r="4" fill="#74deeb"/>
+</svg>

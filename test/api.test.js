@@ -130,17 +130,18 @@ test('Seerr search maps relevant types, dates, ratings, links and all statuses',
   assert.equal(calls[0].url.pathname, '/proxy/seerr/api/v1/search');
   assert.deepEqual(Object.fromEntries(calls[0].url.searchParams), { query: 'space & time', page: '1' });
   assert.deepEqual(result.slice(0, 5).map((item) => item.status), [
-    'Unknown', 'Requested', 'Processing', 'Partially available', 'Available',
+    'Not available in library', 'Requested', 'Processing', 'Partially available', 'Available',
   ]);
   assert.deepEqual(result[0], {
     source: 'seerr', id: '1', type: 'movie', title: 'Film 1', overview: 'Story',
     year: 2023, rating: 7, href: 'https://seerr.example/proxy/seerr/movie/1',
-    providerIds: { Tmdb: '1' }, cast: [], status: 'Unknown',
+    providerIds: { Tmdb: '1' }, cast: [], status: 'Not available in library',
         posterPath: '/private-image', backdropPath: '', department: '', popularity: null, knownFor: [],
   });
   assert.equal(result.length, 7);
   assert.equal(result[5].href, 'https://seerr.example/proxy/seerr/tv/6');
   assert.equal(result[5].year, 2022);
+    assert.equal(result[5].status, 'Not available in library');
   assert.equal(result[6].href, 'https://seerr.example/proxy/seerr/person/7');
   assert.equal(result[0].posterPath, '/private-image');
     assert.equal(calls.length, 1, 'images are not fetched');
@@ -298,7 +299,7 @@ test('Seerr TV detail normalizes runtime, networks and both season field convent
     assert.equal(tv.releaseDate, '2024-01-02');
     assert.equal(tv.rating, 7);
     assert.equal(tv.language, 'en');
-    assert.equal(tv.mediaStatus, 'Unknown');
+    assert.equal(tv.mediaStatus, 'Not available in library');
     assert.deepEqual(tv.networks, ['Network']);
     assert.deepEqual(tv.seasons, [{ number: 1, name: 'One', episodeCount: 6,
       airDate: '2024-01-02', overview: 'Season', posterPath: '/s.jpg' }]);
