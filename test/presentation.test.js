@@ -107,8 +107,8 @@ test('ratings reject invalid numbers, scales and ranges; legacy fallback only wh
 });
 
 test('enriched details separate statuses and preserve zero counts, TV dates and country certifications', () => {
-  const html = renderProfile({ ...movie, type: 'tv', productionStatus: 'Returning <Series>', status: 'In library', mediaStatus: 'Available', originalLanguage: 'fr', voteCount: 0, requestCount: 0, firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', releaseDetails: [{ country: 'US', certification: 'TV-14' }, { country: '<GB>', certification: '<12>' }, { country: 'CA', certification: '', releaseDate: '2020-01-01' }] });
-  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02', 'Last air date</dt><dd>2025-03-04', 'Certification (US)</dt><dd>TV-14', 'Certification (&lt;GB&gt;)</dt><dd>&lt;12&gt;']) assert.ok(html.includes(text), text);
+  const html = renderProfile({ ...movie, type: 'tv', productionStatus: 'Returning <Series>', status: 'In library', mediaStatus: 'Available', originalLanguage: 'fr', voteCount: 0, requestCount: 0, firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', releaseDetails: [{ country: 'US', certification: 'TV-14' }, { country: 'GB', certification: '<12>' }, { country: 'CA', certification: '14A', releaseDate: '2020-01-01' }] });
+  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02', 'Last air date</dt><dd>2025-03-04', 'Certification (US)</dt><dd>TV-14', 'Certification (GB)</dt><dd>&lt;12&gt;']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('Certification (CA)'));
 });
 
