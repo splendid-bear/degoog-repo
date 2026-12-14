@@ -1,4 +1,4 @@
-import { createClients } from './api.js';
+import { createClients, failureReason } from './api.js';
 
 let settings = {};
 let wrapper = '<section class="media-library">{{content}}</section>';
@@ -76,14 +76,15 @@ export const slot = {
     try { clients = createClients(settings, context?.fetch || globalThis.fetch); }
     catch { return { title: '', html: wrapper.replace('{{content}}', '<p>Media panel: check your server URL settings.</p>') }; }
     const outcomes = await Promise.allSettled([clients.searchJellyfin(term), clients.searchSeerr(term)]);
-    const failures = outcomes.flatMap((outcome, index) => outcome.status === 'rejected' ? [index === 0 ? 'Jellyfin' : 'Seerr'] : []);
+    const failures = outcomes.flatMap((outcome, index) => outcome.status === 'rejected'
+          ? [`${index === 0 ? 'Jellyfin' : 'Seerr'} unavailable: ${failureReason(outcome.reason)}`] : []);
     const items = mergeResults(...outcomes.map((outcome) => outcome.status === 'fulfilled' ? outcome.value : [])).slice(0, 8);
     // Bound detail requests, including when a generic query returns many people.
     await Promise.all(items.filter((item) => item.source === 'seerr' && item.type === 'person').slice(0, 2).map(async (item) => {
       try { Object.assign(item, await clients.personSeerr(item.id)); } catch { /* Keep the search result if details fail. */ }
     }));
     if (!items.length && !failures.length) return empty();
-    const warning = failures.length ? `<p role="status">${escapeHtml(failures.join(' and '))} unavailable. Check connectivity and API settings.</p>` : '';
+    const warning = failures.length ? `<p role="status">${escapeHtml(failures.join('. '))}. Check connectivity and API settings.</p>` : '';
     return { title: '', html: wrapper.replace('{{content}}', () => `<h2>Your media</h2>${warning}<div class="media-library-grid">${items.map(renderCard).join('')}</div>`) };
   },
 };

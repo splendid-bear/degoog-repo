@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClients } from '../plugins/media-library/api.js';
+import { createClients, MediaLibraryError, failureReason } from '../plugins/media-library/api.js';
 
 const settings = {
   jellyfinUrl: 'https://jellyfin.example/proxy/jellyfin/',
@@ -26,7 +26,7 @@ function checkRequest(call, service) {
   assert.ok(call.options.signal instanceof AbortSignal);
   assert.equal(call.options.signal.aborted, false);
   assert.deepEqual(call.options.headers, service === 'jellyfin'
-    ? { 'X-Emby-Token': settings.jellyfinKey }
+    ? { Authorization: `MediaBrowser Client="degoog", Device="Server", DeviceId="degoog-media-library", Version="0.1.0", Token="${settings.jellyfinKey}"` }
     : { 'X-Api-Key': settings.seerrKey });
   assert.ok(!call.url.href.includes('secret-'));
 }
@@ -99,7 +99,7 @@ test('Jellyfin sanitizes failure of either parallel request', async () => {
       return { ok: true, json: async () => ({ Items: [] }) };
     };
     await assert.rejects(createClients(settings, fetch).searchJellyfin('x'), {
-      message: 'jellyfin request failed',
+      message: 'Network, TLS or redirect failure',
     });
   }
 });
@@ -195,15 +195,18 @@ test('HTTP base URLs are supported and subpaths survive without a trailing slash
 
 test('network, abort, redirect, HTTP and JSON failures are sanitized', async () => {
   const failures = [
-    async () => { throw new Error('secret-seerr secret-jellyfin https://user:password@host'); },
-    async () => { throw new DOMException('secret-seerr', 'TimeoutError'); },
-    async () => { throw new TypeError('redirect secret-jellyfin'); },
-    async () => ({ ok: false, status: 302 }),
-    async () => ({ ok: false, status: 401 }),
-    async () => ({ ok: false, status: 500 }),
-    async () => ({ ok: true, json: async () => { throw new Error('secret-seerr'); } }),
+    [async () => { throw new Error('secret-seerr secret-jellyfin https://user:password@host'); }, 'Network, TLS or redirect failure'],
+    [async () => { throw new DOMException('secret-seerr', 'TimeoutError'); }, 'Request timed out'],
+    [async () => { throw new TypeError('redirect secret-jellyfin'); }, 'Network, TLS or redirect failure'],
+    ...[302, 401, 403, 404, 500].map((status) => [async () => ({ ok: false, status }), `HTTP ${status}`]),
+    [async () => ({ ok: true, json: async () => { throw new SyntaxError('secret-seerr'); } }), 'Invalid JSON response'],
+    [async () => { throw new Error('Outgoing host not allowed: https://user:secret-seerr@host'); }, 'Blocked by outgoing host policy'],
+    [async () => { throw { message: 'secret-seerr', status: 401, reason: 'secret-seerr', name: 'MediaLibraryError' }; }, 'Network, TLS or redirect failure'],
+    [async () => { throw new Error('prefix Outgoing host not allowed: secret-seerr'); }, 'Network, TLS or redirect failure'],
+    [async () => { throw new Error('secret-seerr', { cause: { code: 'ETIMEDOUT', message: 'secret-seerr' } }); }, 'Request timed out'],
+    [async () => { throw null; }, 'Network, TLS or redirect failure'],
   ];
-  for (const fetch of failures) {
+  for (const [fetch, expected] of failures) {
     const clients = createClients(settings, fetch);
     for (const [service, invoke] of [
       ['jellyfin', () => clients.searchJellyfin('x')],
@@ -211,7 +214,9 @@ test('network, abort, redirect, HTTP and JSON failures are sanitized', async () 
       ['seerr', () => clients.personSeerr(1)],
     ]) {
       await assert.rejects(invoke, (error) => {
-        assert.equal(error.message, `${service} request failed`);
+        assert.ok(error instanceof MediaLibraryError);
+                assert.equal(error.message, expected);
+                assert.equal(failureReason(error), expected);
         assert.equal(error.cause, undefined);
         assert.ok(!error.stack.includes('secret-'));
         return true;

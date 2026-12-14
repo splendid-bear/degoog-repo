@@ -1,4 +1,43 @@
 const TIMEOUT_MS = 4000;
+const failureReasons = new WeakMap();
+const reasons = {
+  timeout: 'Request timed out',
+  json: 'Invalid JSON response',
+  policy: 'Blocked by outgoing host policy',
+  network: 'Network, TLS or redirect failure',
+};
+
+export class MediaLibraryError extends Error {
+  constructor(kind = 'network', status) {
+    const reason = kind === 'http' && Number.isInteger(status) && status >= 100 && status <= 599
+      ? `HTTP ${status}` : Object.hasOwn(reasons, kind) ? reasons[kind] : reasons.network;
+    super(reason);
+    this.name = 'MediaLibraryError';
+    failureReasons.set(this, reason);
+  }
+}
+
+export function failureReason(error) {
+  return failureReasons.get(error) || reasons.network;
+}
+
+function requestFailure(error) {
+  // Inspect only known signals; never retain upstream messages, causes or properties.
+  try {
+    if (typeof error?.message === 'string' && error.message.startsWith('Outgoing host not allowed:')) {
+      return new MediaLibraryError('policy');
+    }
+    if (['TimeoutError', 'AbortError'].includes(error?.name) ||
+        ['ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(error?.cause?.code)) {
+      return new MediaLibraryError('timeout');
+    }
+  } catch { /* Arbitrary thrown values may have throwing getters. */ }
+  return new MediaLibraryError();
+}
+
+function preserveFailure(error) {
+  return failureReasons.has(error) ? error : new MediaLibraryError();
+}
 const STATUSES = {
   1: 'Unknown',
   2: 'Requested',
@@ -111,16 +150,23 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
       const response = await fetchFn(url.href, {
         method: 'GET',
         headers: service === 'jellyfin'
-          ? { 'X-Emby-Token': config.key }
+          ? { Authorization: `MediaBrowser Client="degoog", Device="Server", DeviceId="degoog-media-library", Version="0.1.0", Token=${JSON.stringify(config.key.trim())}` }
           : { 'X-Api-Key': config.key },
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: 'error',
       });
-      if (!response.ok) throw new Error();
-      return await response.json();
-    } catch {
-      // Do not propagate fetch errors, which may contain URLs or request headers.
-      throw new Error(`${service} request failed`);
+      if (!response.ok) throw new MediaLibraryError('http', response.status);
+      try {
+        return await response.json();
+      } catch (error) {
+        // Body reads can time out as well as fail JSON parsing.
+        const failure = requestFailure(error);
+        if (failureReason(failure) !== reasons.network) throw failure;
+        if (error?.name === 'SyntaxError') throw new MediaLibraryError('json');
+        throw failure;
+      }
+    } catch (error) {
+      throw failureReasons.has(error) ? error : requestFailure(error);
     }
   }
 
@@ -152,8 +198,8 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
           .map((item) => jellyfinItem({ ...item, Type: item.Type ?? 'Person' }, jellyfin.base))
           .filter(Boolean).slice(0, 6);
         return [...items, ...people];
-      } catch {
-        throw new Error('jellyfin request failed');
+      } catch (error) {
+        throw preserveFailure(error);
       }
     },
 
@@ -164,8 +210,8 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
         return (Array.isArray(data.results) ? data.results : [])
           .filter((item) => item && typeof item === 'object')
           .map((item) => seerrItem(item, seerr.base)).filter(Boolean);
-      } catch {
-        throw new Error('seerr request failed');
+      } catch (error) {
+        throw preserveFailure(error);
       }
     },
 
@@ -192,8 +238,8 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
             return true;
           }).slice(0, 12);
         return normalized;
-      } catch {
-        throw new Error('seerr request failed');
+      } catch (error) {
+        throw preserveFailure(error);
       }
     },
   };
