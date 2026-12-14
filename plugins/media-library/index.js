@@ -1,4 +1,5 @@
 import { createClients, failureReason } from './api.js';
+import { createYamtrackClient, YamtrackError } from './yamtrack.js';
 import { renderProfile, renderAlternatives } from './presentation.js';
 
 let settings = {};
@@ -83,12 +84,16 @@ export const slot = {
   slotPositions: ['full-width-above-results', 'at-a-glance', 'knowledge-panel', 'above-results'],
   isClientExposed: false,
   waitForResults: true,
+  timeoutMs: 12000,
   settingsSchema: [
     { key: 'jellyfinUrl', label: 'Jellyfin URL (optional)', type: 'text', placeholder: 'https://jellyfin.example.com' },
     { key: 'jellyfinKey', label: 'Jellyfin API key (optional)', type: 'password', secret: true },
     { key: 'jellyfinUserId', label: 'Jellyfin user ID (optional)', type: 'text', description: 'Scopes library queries to this user. An API key remains privileged.' },
     { key: 'seerrUrl', label: 'Seerr URL', type: 'text', required: true, placeholder: 'https://seerr.example.com' },
     { key: 'seerrKey', label: 'Seerr API key', type: 'password', required: true, secret: true },
+    { key: 'yamtrackEnabled', label: 'Enable Yamtrack tracking (optional)', type: 'toggle', default: 'false', description: 'Read-only display of the token owner’s progress and history to everyone who can see this panel. Requires an API-capable Yamtrack build; v0.26.3 is not supported.' },
+    { key: 'yamtrackUrl', label: 'Yamtrack URL (optional)', type: 'text', placeholder: 'https://yamtrack.example.com' },
+    { key: 'yamtrackToken', label: 'Yamtrack API token (optional)', type: 'password', secret: true, description: 'User token from Yamtrack Settings → Integrations. Notes are never displayed. The token can have write permissions, though this plugin only reads.' },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
   ],
   async init(ctx) {
@@ -117,6 +122,19 @@ export const slot = {
     if (featured) {
       const tmdbId = Object.entries(featured.providerIds || {}).find(([key]) => key.toLowerCase() === 'tmdb')?.[1];
       if (tmdbId) {
+        const trackingTask = (async () => {
+          if (!['movie', 'tv'].includes(featured.type) || !(settings.yamtrackEnabled === true || settings.yamtrackEnabled === 'true')) return;
+          if (!settings.yamtrackUrl?.trim() || !settings.yamtrackToken?.trim()) {
+            featured.tracking = { unavailable: true, reason: 'Configure both the Yamtrack URL and token' };
+            return;
+          }
+          try {
+            const client = createYamtrackClient(settings, context?.fetch || globalThis.fetch);
+            featured.tracking = await client.profile(featured.type, tmdbId);
+          } catch (error) {
+            featured.tracking = { unavailable: true, reason: error instanceof YamtrackError ? error.reason : 'Request failed' };
+          }
+        })();
         try {
           const detail = featured.type === 'person'
             ? await clients.personSeerr(tmdbId)
@@ -128,6 +146,7 @@ export const slot = {
         } catch (error) {
           failures.push(`Seerr profile details unavailable: ${failureReason(error)}`);
         }
+        await trackingTask;
       }
     }
     if (!items.length && !failures.length) return empty();

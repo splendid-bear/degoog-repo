@@ -46,6 +46,15 @@
 .media-library .ml-tile-image { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .6rem; margin-bottom: .65rem; background: var(--ml-surface); }
 .media-library .ml-tile-title { display: block; font-size: .9rem; font-weight: 700; line-height: 1.35; }
 .media-library .ml-muted { display: block; margin-top: .25rem; font-size: .78rem; opacity: .7; }
+.media-library .ml-tracking { padding: 1.25rem; border: 1px solid var(--ml-border); border-radius: 1rem; background: var(--ml-surface); }
+.media-library .ml-tracking header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.media-library .ml-tracking progress { display: block; width: 100%; height: .7rem; accent-color: var(--ml-accent); border-radius: 1rem; }
+.media-library .ml-tracking-progress p { font-size: .9rem; font-weight: 600; }
+.media-library .ml-tracking .ml-facts { margin-block: 1rem; }
+.media-library .ml-tracking-timeline { list-style: none; margin: .75rem 0 1.25rem .25rem; padding: 0 0 0 1rem; border-inline-start: 2px solid var(--ml-border); }
+.media-library .ml-tracking-timeline > li { position: relative; padding: .5rem 0 .75rem .5rem; }
+.media-library .ml-tracking-timeline > li::before { content: ''; position: absolute; inset-inline-start: -1.35rem; top: .95rem; width: .55rem; height: .55rem; background: var(--ml-accent); border-radius: 50%; }
+.media-library .ml-tracking-timeline ul { padding-inline-start: 1.1rem; line-height: 1.7; }
 .media-library .ml-placeholder { background: linear-gradient(145deg, color-mix(in srgb, var(--ml-accent) 16%, var(--ml-surface)), var(--ml-surface)); border: 1px solid var(--ml-border); box-sizing: border-box; }
 .media-library .ml-placeholder > span { display: grid; place-items: center; height: 100%; min-height: inherit; font-size: 2.5rem; opacity: .45; }
 .media-library .ml-more { margin-top: .3rem; }

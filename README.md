@@ -27,6 +27,23 @@ The basic library integration has been confirmed working by the user. The rich-p
 
 With the default setting, movie-related keywords or IMDb/TMDb web-result hosts trigger a **text search**. TMDb result IDs boost candidates returned by text search; IMDb IDs are not resolved. This version can still show ambiguous matches, with alternatives below the featured profile. API and browser links currently share each service's configured URL; that URL must be reachable both from degoog's server and your browser. Reverse-proxy URL subpaths are supported. Avoid redirecting URLs: API redirects are rejected to protect credentials.
 
+## Optional Yamtrack tracking
+
+Requires an API-capable Yamtrack build. This client was verified against development commit [`133c7c2`](https://github.com/FuzzyGrim/Yamtrack/tree/133c7c2956aad02b5d91de88c4420dcdcc1c1613); release **v0.26.3 does not expose this REST API**. The development API may change. Do not assume the standard release or a particular Docker tag includes it.
+
+1. In Yamtrack, obtain your user API token under **Settings → Integrations** on a supported build.
+2. In this plugin, set **Yamtrack URL** (installation base, without `/api/v1`) and **Yamtrack API token**.
+3. Turn on **Enable Yamtrack tracking** only if you accept displaying the token owner's personal data to everyone who can see this degoog panel.
+4. Search a tracked movie or series. The featured profile joins by media type and TMDb ID.
+
+The tracking section displays Planning/In progress/Paused/Completed/Dropped, progress against the provider's total when available, personal score separately from catalogue ratings, start/finish/last-progress dates, viewing-record count, and expandable viewing records and tracking changes. Tracking progress is not a playback resume position. Change-history dates are edit dates, not necessarily watch dates. It shows at most six viewing records and eight change records. The Yamtrack button opens the installation home rather than guessing a title slug.
+
+This integration performs only GET requests, uses a shared four-second deadline, and keeps the catalogue profile if tracking fails. Unavailable data is never labeled untracked. Personal notes and note-change contents are excluded. Person/actor profiles are not enriched yet; Yamtrack has no verified person endpoint. Non-TMDb/manual tracking entries cannot automatically match Seerr.
+
+Authentication is a server-side Bearer token through degoog's outgoing fetch. The token can permit writes in Yamtrack even though this plugin does not write. There is no per-degoog-user credential mapping: **one configured token exposes one Yamtrack user's progress and history to all panel viewers**. Keep this disabled on shared/public instances unless that disclosure is intended. Tracking is not globally cached. Caddy/LAN allowlists, runtime CA trust, and degoog's outgoing-host/proxy settings must also allow the Yamtrack host.
+
+A 404 may mean an unsupported API/build or missing resource; a 401 means authentication was rejected. Verify your build and token rather than disabling TLS checks. No browser cookies or HTML scraping are used.
+
 ## Architecture
 
 ```text
