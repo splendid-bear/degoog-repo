@@ -54,6 +54,15 @@ test('person profiles never request a Yamtrack person record', async () => {
   assert.match(result.html, /Actor biography/);
   assert.ok(!mock.calls.some((url) => url.startsWith('https://yamtrack.test')));
 });
+test('Yamtrack settings warn about the development API and retain the optional toggle', () => {
+  const field = slot.settingsSchema.find((entry) => entry.key === 'yamtrackEnabled');
+  assert.equal(field.type, 'toggle');
+  assert.equal(field.default, 'false');
+  assert.match(field.description, /still in development/);
+  assert.match(field.description, /v0\.26\.3 does not include/);
+  assert.ok(field.description.includes('https://github.com/FuzzyGrim/Yamtrack/issues/488'));
+});
+
 test('Yamtrack settings are optional and token is secret', () => {
   for (const key of ['yamtrackUrl', 'yamtrackToken', 'yamtrackEnabled']) assert.ok(!slot.settingsSchema.find((field) => field.key === key).required);
   assert.equal(slot.settingsSchema.find((field) => field.key === 'yamtrackToken').secret, true);

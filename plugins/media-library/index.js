@@ -91,7 +91,7 @@ export const slot = {
     { key: 'jellyfinUserId', label: 'Jellyfin user ID (optional)', type: 'text', description: 'Scopes library queries to this user. An API key remains privileged.' },
     { key: 'seerrUrl', label: 'Seerr URL', type: 'text', required: true, placeholder: 'https://seerr.example.com' },
     { key: 'seerrKey', label: 'Seerr API key', type: 'password', required: true, secret: true },
-    { key: 'yamtrackEnabled', label: 'Enable Yamtrack tracking (optional)', type: 'toggle', default: 'false', description: 'Read-only display of the token owner’s progress and history to everyone who can see this panel. Requires an API-capable Yamtrack build; v0.26.3 is not supported.' },
+    { key: 'yamtrackEnabled', label: 'Enable Yamtrack tracking (optional)', type: 'toggle', default: 'false', description: 'Warning: Yamtrack’s REST API is still in development and may change. Release v0.26.3 does not include it; an API-capable build is required. Follow progress: https://github.com/FuzzyGrim/Yamtrack/issues/488 . This optional integration only reads data, but displays the token owner’s progress and history to everyone who can see this panel.' },
     { key: 'yamtrackUrl', label: 'Yamtrack URL (optional)', type: 'text', placeholder: 'https://yamtrack.example.com' },
     { key: 'yamtrackToken', label: 'Yamtrack API token (optional)', type: 'password', secret: true, description: 'User token from Yamtrack Settings → Integrations. Notes are never displayed. The token can have write permissions, though this plugin only reads.' },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },

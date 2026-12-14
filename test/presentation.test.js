@@ -13,6 +13,14 @@ test('movie profile includes cinematic artwork and normalized details', () => {
   assert.ok(!html.includes('style='));
 });
 
+test('production companies are last in movie and series Details', () => {
+  for (const type of ['movie', 'tv']) {
+    const html = renderProfile({ ...movie, type, productionCompanies: ['Studio'], networks: ['Network'], lastAirDate: '2025-01-01', releaseDetails: [{ country: 'US', certification: 'PG-13' }] });
+    const labels = [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
+    assert.equal(labels.at(-1), 'Production companies');
+  }
+});
+
 test('person profile shows department, biography, facts and expandable poster credits', () => {
   const credits = Array.from({ length: 8 }, (_, i) => ({ title: `Film ${i}`, year: 2000 + i, href: `/movie/${i}`, posterPath: '/film.jpg' }));
   const bio = 'A long biography with interesting details. '.repeat(20);
