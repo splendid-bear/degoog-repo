@@ -1,0 +1,9 @@
+.media-library { color: inherit; margin-block: 1rem; }
+.media-library h2 { font-size: 1.2rem; }
+.media-library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.media-library-card { border: 1px solid currentColor; border-radius: .65rem; padding: 1rem; overflow-wrap: anywhere; }
+.media-library-card h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.media-library-card p { line-height: 1.5; }
+.media-library-meta { font-size: .85rem; opacity: .8; }
+.media-library-card a { color: inherit; text-decoration: underline; }
+.media-library-card summary { cursor: pointer; }
