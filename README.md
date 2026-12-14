@@ -1,6 +1,6 @@
 # Jellyfin & Seerr for degoog
 
-A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person profiles in degoog's native **At a glance** area. The plugin's Position selector supports **At a glance** (the native left-column glance area), **Knowledge panel** (the right-side knowledge area), and **Above results**. Choose the desired position after updating; the default is At a glance. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
+A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person profiles across the page above both search results and sidebar, using degoog's native **Full width above results** position (`full-width-above-results`). The Position selector also supports **At a glance** (the left-column glance area), **Knowledge panel** (the right-side knowledge area), and **Above results**. Existing installations must select the full-width position after updating if they have saved a different position. No client-side DOM relocation is needed. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
 
 ## What works
 

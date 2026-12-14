@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { slot, mergeResults, renderCard, rankResults } from '../plugins/media-library/index.js';
 
-test('uses the native at-a-glance slot', () => {
-  assert.equal(slot.position, 'at-a-glance');
-  assert.deepEqual(slot.slotPositions, ['at-a-glance', 'knowledge-panel', 'above-results']);
+test('defaults to native full-width placement and exposes alternative positions', () => {
+  assert.equal(slot.position, 'full-width-above-results');
+  assert.deepEqual(slot.slotPositions, ['full-width-above-results', 'at-a-glance', 'knowledge-panel', 'above-results']);
 });
 
 test('merges by TMDb id and type, never by title', () => {
