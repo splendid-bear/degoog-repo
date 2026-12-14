@@ -7,6 +7,15 @@ test('defaults to native full-width placement and exposes alternative positions'
   assert.deepEqual(slot.slotPositions, ['full-width-above-results', 'at-a-glance', 'knowledge-panel', 'above-results']);
 });
 
+test('settings require Seerr credentials but leave Jellyfin optional', () => {
+  for (const key of ['seerrUrl', 'seerrKey']) {
+    assert.equal(slot.settingsSchema.find((field) => field.key === key).required, true);
+  }
+  for (const key of ['jellyfinUrl', 'jellyfinKey', 'jellyfinUserId']) {
+    assert.ok(!slot.settingsSchema.find((field) => field.key === key).required);
+  }
+});
+
 test('merges by TMDb id and type, never by title', () => {
   const library = [{ type: 'movie', title: 'Same', providerIds: { tmdb: 42 }, href: 'https://j.test' }];
   const catalogue = [{ type: 'movie', title: 'Same', providerIds: { Tmdb: '42' }, href: 'https://s.test' }, { type: 'tv', title: 'Same', providerIds: { Tmdb: '42' } }];

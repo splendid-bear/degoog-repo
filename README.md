@@ -18,7 +18,7 @@ The basic library integration has been confirmed working by the user. The rich-p
 ## Install and configure
 
 1. Publish this repository to a Git host reachable by your degoog installation, then add its repository URL through degoog's extension repository workflow (the exact UI depends on your degoog version). The root `package.json` lists `plugins/media-library` as a slot plugin. Alternatively use your degoog version's documented local-plugin installation procedure; this project is not a standalone server.
-2. Enable **Jellyfin & Seerr** and configure one or both URL/key pairs in the plugin settings.
+2. Enable **Jellyfin & Seerr** and configure the required **Seerr URL** and **Seerr API key**. Jellyfin is optional; provide its URL and API key only if you want library availability and watch links.
 3. For Jellyfin, create an API key in **Dashboard → API Keys**. Optionally enter a Jellyfin user ID to scope library searches. This does not turn the privileged key into a user-restricted credential.
 4. For Seerr, obtain the API key from its general settings. Use its base URL, without `/api/v1`. Jellyseerr installations exposing the same API should also work, but have not been tested.
 5. Search for `Alien movie`, `Breaking Bad series`, or `Sigourney Weaver actress`. You can enable **Search media for every query** for plain-title searches.

@@ -84,11 +84,11 @@ export const slot = {
   isClientExposed: false,
   waitForResults: true,
   settingsSchema: [
-    { key: 'jellyfinUrl', label: 'Jellyfin URL', type: 'text', placeholder: 'https://jellyfin.example.com' },
-    { key: 'jellyfinKey', label: 'Jellyfin API key', type: 'password', secret: true },
+    { key: 'jellyfinUrl', label: 'Jellyfin URL (optional)', type: 'text', placeholder: 'https://jellyfin.example.com' },
+    { key: 'jellyfinKey', label: 'Jellyfin API key (optional)', type: 'password', secret: true },
     { key: 'jellyfinUserId', label: 'Jellyfin user ID (optional)', type: 'text', description: 'Scopes library queries to this user. An API key remains privileged.' },
-    { key: 'seerrUrl', label: 'Seerr URL', type: 'text', placeholder: 'https://seerr.example.com' },
-    { key: 'seerrKey', label: 'Seerr API key', type: 'password', secret: true },
+    { key: 'seerrUrl', label: 'Seerr URL', type: 'text', required: true, placeholder: 'https://seerr.example.com' },
+    { key: 'seerrKey', label: 'Seerr API key', type: 'password', required: true, secret: true },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
   ],
   async init(ctx) {
