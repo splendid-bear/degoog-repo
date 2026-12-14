@@ -1,8 +1,9 @@
 .media-library {
-  --ml-surface: color-mix(in srgb, Canvas 94%, CanvasText 6%);
-  --ml-border: color-mix(in srgb, currentColor 16%, transparent);
-  --ml-accent: #3564d8;
-  color: inherit;
+  --ml-surface: var(--bg-light, #fafafa);
+  --ml-border: var(--border, #c8d0da);
+  --ml-accent: var(--text-link, #3564d8);
+  --ml-button-bg: var(--primary, #3564d8);
+  color: var(--text-primary, #343536);
   margin-block: 1.25rem;
   font: inherit;
   container-type: inline-size;
@@ -45,12 +46,12 @@
 .media-library .ml-availability { display: inline-block; padding: .3rem .75rem; margin-bottom: 1rem; border-radius: 2rem; background: color-mix(in srgb, var(--ml-accent) 15%, var(--ml-surface)); color: var(--ml-accent); font-size: .8rem; font-weight: 700; }
 .media-library .ml-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
 .media-library .ml-button { display: inline-flex; align-items: center; min-height: 2.6rem; padding: .1rem 1rem; border: 1px solid var(--ml-border); border-radius: .6rem; color: inherit; text-decoration: none; font-weight: 650; background: var(--ml-surface); }
-.media-library .ml-button:first-child { color: white; background: var(--ml-accent); border-color: transparent; }
+.media-library .ml-button:first-child { color: white; background: var(--ml-button-bg); border-color: transparent; }
 .media-library :where(a, summary):focus-visible { outline: 3px solid var(--ml-accent); outline-offset: 4px; }
 .media-library .ml-button:hover { filter: brightness(1.12); }
 .media-library .ml-brand-icon { display: inline-block; flex: 0 0 auto; width: 1.4rem; height: 1.4rem; vertical-align: middle; }
 .media-library .ml-button { gap: .6rem; box-shadow: 0 2px 6px #00000008; }
-.media-library .ml-button .ml-brand-icon { padding: .2rem; box-sizing: content-box; border-radius: .4rem; background: color-mix(in srgb, Canvas 92%, transparent); }
+.media-library .ml-button .ml-brand-icon { padding: .2rem; box-sizing: content-box; border-radius: .4rem; background: var(--ml-surface); }
 .media-library .ml-score-heading { display: flex; align-items: center; gap: .6rem; min-height: 2rem; }
 .media-library .ml-score-heading .ml-brand-icon { width: 1.75rem; height: 1.75rem; }
 .media-library .ml-brand-seerr { --ml-brand-accent: #a78bfa; }
@@ -104,10 +105,7 @@
 .media-library .media-library-card { border: 1px solid var(--ml-border); border-radius: .65rem; padding: 1rem; overflow-wrap: anywhere; }
 .media-library .media-library-card a { color: inherit; }
 .media-library .media-library-meta { font-size: .85rem; opacity: .8; }
-@media (prefers-color-scheme: dark) {
-  .media-library { --ml-accent: #9ab8ff; }
-  .media-library .ml-button:first-child { background: #355cca; color: white; }
-}
+
 @container (max-width: 540px) {
   .media-library h2 { font-size: 1.8rem; }
   .media-library .ml-hero-content { padding: 1rem; gap: 1rem; }
