@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { slot, mergeResults, renderCard, rankResults } from '../plugins/media-library/index.js';
 
+test('uses the native at-a-glance slot', () => {
+  assert.equal(slot.position, 'at-a-glance');
+});
+
 test('merges by TMDb id and type, never by title', () => {
   const library = [{ type: 'movie', title: 'Same', providerIds: { tmdb: 42 }, href: 'https://j.test' }];
   const catalogue = [{ type: 'movie', title: 'Same', providerIds: { Tmdb: '42' }, href: 'https://s.test' }, { type: 'tv', title: 'Same', providerIds: { Tmdb: '42' } }];

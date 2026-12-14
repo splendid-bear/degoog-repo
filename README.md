@@ -1,6 +1,6 @@
 # Jellyfin & Seerr for degoog
 
-A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person results above web search results. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
+A starter **server-side slot plugin** following the extension structure used by [degoog-qol-improvements](https://codeberg.org/fccview/degoog-qol-improvements). It shows movie, series, and person profiles in degoog's native **At a glance** area. If an existing installation has a saved slot-position override, change its Position setting to **At a glance** after updating. Written independently, with no runtime dependencies. Requires a modern degoog server runtime with `fetch` and `AbortSignal.timeout` (Node 20+ for local tests).
 
 ## What works
 

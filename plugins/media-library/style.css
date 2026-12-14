@@ -5,6 +5,8 @@
   color: inherit;
   margin-block: 1.25rem;
   font: inherit;
+  container-type: inline-size;
+  min-width: 0;
 }
 .media-library :where(.ml-profile, .ml-alternatives) { box-sizing: border-box; overflow-wrap: anywhere; }
 .media-library .ml-profile { border: 1px solid var(--ml-border); border-radius: 1.25rem; overflow: hidden; background: var(--ml-surface); }
@@ -60,7 +62,12 @@
   .media-library { --ml-accent: #9ab8ff; }
   .media-library .ml-button:first-child { background: #355cca; color: white; }
 }
-@media (max-width: 540px) {
+@container (max-width: 540px) {
+  .media-library h2 { font-size: 1.8rem; }
+  .media-library .ml-hero-content { padding: 1rem; gap: 1rem; }
+  .media-library .ml-body { padding-inline: 1rem; }
+}
+@container (max-width: 540px) {
   .media-library .ml-hero-content { grid-template-columns: minmax(0, 1fr); }
   .media-library .ml-main-poster { width: min(48%, 11rem); }
   .media-library .ml-person .ml-main-poster { position: static; }

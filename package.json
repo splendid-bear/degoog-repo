@@ -5,6 +5,6 @@
   "description": "Jellyfin library and Seerr catalogue panels for degoog.",
 
   "scripts": { "test": "node --test" },
-  "plugins": [{ "path": "plugins/media-library", "name": "Jellyfin & Seerr", "description": "Search movies, series and people using your own servers.", "version": "0.2.0", "type": "slot" }],
+  "plugins": [{ "path": "plugins/media-library", "name": "Jellyfin & Seerr", "description": "Search movies, series and people using your own servers.", "version": "0.2.1", "type": "slot" }],
   "themes": [], "engines": [], "transports": [], "autocomplete": []
 }

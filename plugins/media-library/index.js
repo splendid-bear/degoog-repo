@@ -79,7 +79,7 @@ export const slot = {
   id: 'media-library',
   name: 'Jellyfin & Seerr',
   description: 'Movies, series and people from your Jellyfin library and Seerr catalogue.',
-  position: 'above-results',
+  position: 'at-a-glance',
   isClientExposed: false,
   waitForResults: true,
   settingsSchema: [
