@@ -1,6 +1,7 @@
 import { createClients, failureReason } from './api.js';
 import { createYamtrackClient, YamtrackError } from './yamtrack.js';
 import { renderProfile, renderAlternatives, renderCompact } from './presentation.js';
+import { wikidataPhysicalStats } from './wikidata.js';
 
 let settings = {};
 let signProxy = null;
@@ -95,6 +96,7 @@ export const slot = {
     { key: 'yamtrackUrl', label: 'Yamtrack URL (optional)', type: 'text', placeholder: 'https://yamtrack.example.com' },
     { key: 'yamtrackToken', label: 'Yamtrack API token (optional)', type: 'password', secret: true, description: 'User token from Yamtrack Settings → Integrations. Notes are never displayed. The token can have write permissions, though this plugin only reads.' },
     { key: 'compactProfile', label: 'Compact profile (370px preview)', type: 'toggle', default: 'false', description: 'Limit profile content to 370px with a Show more / Show less control. Disabled by default; applies to movies, series and people.' },
+    { key: 'wikidataPhysicalStats', label: 'Show Wikidata height and weight (optional)', type: 'toggle', default: 'false', description: 'Looks up public Wikidata values for the matched person using their TMDb ID. Data may be missing or outdated; the Wikidata service receives that ID.' },
     { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
   ],
   async init(ctx) {
@@ -142,7 +144,10 @@ export const slot = {
             : await clients.mediaSeerr(featured.type, tmdbId);
           if (detail) {
             const jellyfinHref = featured.jellyfinHref || (featured.source === 'jellyfin' ? featured.href : '');
-            Object.assign(featured, detail, jellyfinHref ? { jellyfinHref, status: 'In your library' } : {});
+           Object.assign(featured, detail, jellyfinHref ? { jellyfinHref, status: 'In your library' } : {});
+            if (featured.type === 'person' && (settings.wikidataPhysicalStats === true || settings.wikidataPhysicalStats === 'true')) {
+              featured.physicalStats = await wikidataPhysicalStats(tmdbId, context?.fetch || globalThis.fetch);
+            }
           }
         } catch (error) {
           failures.push(`Seerr profile details unavailable: ${failureReason(error)}`);

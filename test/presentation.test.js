@@ -44,6 +44,12 @@ test('person profile shows department, biography, facts and expandable poster cr
   assert.ok(!html.includes('Series'));
 });
 
+test('person birth and death dates include a relative time while invalid dates remain unchanged', () => {
+  const html = renderProfile({ type: 'person', title: 'Person', birthday: '2000-01-01', deathday: 'invalid-date' });
+  assert.match(html, /Born<\/dt><dd>2000-01-01<span class="ml-muted">\d+ years ago<\/span>/);
+  assert.ok(html.includes('Died</dt><dd>invalid-date'));
+});
+
 test('TV renders seasons, networks, cast and first six before show-more', () => {
   const cast = Array.from({ length: 8 }, (_, i) => ({ name: `Actor ${i}`, role: 'Character' }));
   const seasons = Array.from({ length: 7 }, (_, i) => ({ number: i, name: `Season ${i}`, episodeCount: 10, airDate: '2024-01-01', overview: 'Season story' }));
