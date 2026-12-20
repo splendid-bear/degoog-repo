@@ -2,8 +2,7 @@ const ENDPOINT = 'https://query.wikidata.org/sparql';
 
 function quantity(binding, unitId) {
   const amount = Number(binding?.value);
-  const unit = binding?.datatype === 'http://www.w3.org/2001/XMLSchema#decimal'
-    ? binding.unit?.value : null;
+  const unit = binding?.unit?.value;
   return Number.isFinite(amount) && amount > 0 && unit === `http://www.wikidata.org/entity/${unitId}`
     ? amount : null;
 }

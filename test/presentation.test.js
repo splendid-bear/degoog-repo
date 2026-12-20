@@ -50,6 +50,14 @@ test('person birth and death dates include a relative time while invalid dates r
   assert.ok(html.includes('Died</dt><dd>invalid-date'));
 });
 
+test('person physical stats render only available values with a safe Wikidata source link', () => {
+  const html = renderProfile({ type: 'person', title: 'Person', physicalStats: {
+    heightCm: 173, weightKg: 62.4, source: 'https://www.wikidata.org/entity/Q123',
+  } });
+  for (const text of ['Height</dt><dd>173 cm', 'Weight</dt><dd>62.4 kg', 'href="https://www.wikidata.org/entity/Q123"', '>Wikidata</a>']) assert.ok(html.includes(text), text);
+  assert.ok(!renderProfile({ type: 'person', title: 'Unknown', physicalStats: null }).includes('Height'));
+});
+
 test('TV renders seasons, networks, cast and first six before show-more', () => {
   const cast = Array.from({ length: 8 }, (_, i) => ({ name: `Actor ${i}`, role: 'Character' }));
   const seasons = Array.from({ length: 7 }, (_, i) => ({ number: i, name: `Season ${i}`, episodeCount: 10, airDate: '2024-01-01', overview: 'Season story' }));
