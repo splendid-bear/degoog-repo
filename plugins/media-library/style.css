@@ -98,6 +98,13 @@
 .media-library .ml-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 2rem; margin: 0; }
 .media-library .ml-facts dt { font-size: .78rem; opacity: .7; margin-bottom: .3rem; }
 .media-library .ml-facts dd { margin: 0; font-size: .9rem; line-height: 1.5; }
+.media-library .ml-physical-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
+.media-library .ml-physical-stat { display: inline-flex; align-items: center; gap: .35rem; }
+.media-library .ml-skeleton { display: inline-block; width: 3.2rem; height: .85rem; border-radius: .25rem; background: color-mix(in srgb, currentColor 14%, transparent); animation: ml-shimmer 1.2s ease-in-out infinite alternate; }
+.media-library .ml-physical-source { flex-basis: 100%; font-size: .78rem; opacity: .75; }
+.media-library .ml-physical-source a { color: inherit; }
+@keyframes ml-shimmer { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .media-library .ml-skeleton { animation: none; } }
 .media-library .ml-alternatives { margin-top: 1.5rem; }
 .media-library .ml-alternatives .ml-tile { flex-basis: 6.5rem; }
 /* Keep the existing card renderer readable while presentation integration is separate. */

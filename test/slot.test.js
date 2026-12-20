@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slot, mergeResults, renderCard, rankResults } from '../plugins/media-library/index.js';
+import { slot, routes, mergeResults, renderCard, rankResults } from '../plugins/media-library/index.js';
 
 test('defaults to native full-width placement and exposes alternative positions', () => {
   assert.equal(slot.position, 'full-width-above-results');
@@ -14,6 +14,17 @@ test('settings require Seerr credentials but leave Jellyfin optional', () => {
   for (const key of ['jellyfinUrl', 'jellyfinKey', 'jellyfinUserId']) {
     assert.ok(!slot.settingsSchema.find((field) => field.key === key).required);
   }
+  assert.equal(slot.settingsSchema.find((field) => field.key === 'wikidataPhysicalStats').default, 'false');
+});
+
+test('Wikidata stats route validates TMDb IDs and returns optional lookup results', async () => {
+  const route = routes.find((entry) => entry.path === '/wikidata-physical-stats');
+  assert.equal(route.rateLimit, true);
+  await slot.init({ fetch: async () => ({ ok: true, json: async () => ({ results: { bindings: [] } }) }) });
+  const invalid = await route.handler(new Request('https://degoog.test/api/plugin/x/wikidata-physical-stats?tmdbId=../42'));
+  assert.equal(invalid.status, 400);
+  const valid = await route.handler(new Request('https://degoog.test/api/plugin/x/wikidata-physical-stats?tmdbId=42'));
+  assert.deepEqual(await valid.json(), { stats: null });
 });
 
 test('merges by TMDb id and type, never by title', () => {

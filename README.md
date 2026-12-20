@@ -14,6 +14,7 @@ A starter **server-side slot plugin** following the extension structure used by 
 - Separate TMDb, IMDb (movies), Rotten Tomatoes critics and audience rating tiles when returned by Seerr. Movies use Seerr's optional `ratingscombined` endpoint; TV uses `ratings`. Missing/failed ratings do not prevent profile rendering. Seerr may contact its upstream rating providers; the plugin needs no extra provider keys.
 - Movie budget and box-office revenue in USD, TMDb vote counts, release/production status distinct from library/Seerr availability, request counts, regional certifications and TV first/last air dates when available. Budget/revenue values of zero or missing are omitted; financial data does not represent profit.
 - Actor profiles with photographs, expandable biographies, personal facts and dated filmography poster rails.
+- Optional Wikidata height/weight on person profiles. The profile returns first with per-field loading placeholders; physical stats are fetched separately in the background by TMDb ID and link to their Wikidata entity when available. Coverage may be incomplete or stale.
 - Series season cards, expandable collections and up to eight alternative matches.
 - Exact title/name and media-intent ranking; TMDb result IDs boost matching candidates. Only the featured entry receives detail requests.
 
@@ -26,6 +27,7 @@ The basic library integration has been confirmed working by the user. The rich-p
 3. For Jellyfin, create an API key in **Dashboard → API Keys**. Optionally enter a Jellyfin user ID to scope library searches. This does not turn the privileged key into a user-restricted credential.
 4. For Seerr, obtain the API key from its general settings. Use its base URL, without `/api/v1`. Jellyseerr installations exposing the same API should also work, but have not been tested.
 5. Search for `Alien movie`, `Breaking Bad series`, or `Sigourney Weaver actress`. You can enable **Search media for every query** for plain-title searches.
+6. Optionally enable **Show Wikidata height and weight**. Height and weight load separately from the main profile; the public Wikidata query service receives the matched TMDb person ID. Ensure `query.wikidata.org` is allowed by degoog's outgoing-host policy.
 
 With the default setting, movie-related keywords or IMDb/TMDb web-result hosts trigger a **text search**. TMDb result IDs boost candidates returned by text search; IMDb IDs are not resolved. This version can still show ambiguous matches, with alternatives below the featured profile. API and browser links currently share each service's configured URL; that URL must be reachable both from degoog's server and your browser. Reverse-proxy URL subpaths are supported. Avoid redirecting URLs: API redirects are rejected to protect credentials.
 

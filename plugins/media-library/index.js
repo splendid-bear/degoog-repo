@@ -5,6 +5,7 @@ import { wikidataPhysicalStats } from './wikidata.js';
 
 let settings = {};
 let signProxy = null;
+let outgoingFetch = globalThis.fetch;
 let wrapper = '<section class="media-library">{{content}}</section>';
 const empty = () => ({ title: '', html: '' });
 const labels = { movie: 'Movie', tv: 'Series', person: 'Person' };
@@ -102,6 +103,7 @@ export const slot = {
   async init(ctx) {
     if (ctx.template) wrapper = ctx.template;
     signProxy = typeof ctx.signProxyUrl === 'function' ? (url) => ctx.signProxyUrl(url) : null;
+    if (typeof ctx.fetch === 'function') outgoingFetch = ctx.fetch;
   },
   configure(value) { settings = { ...(value || {}) }; },
   trigger(query) { return typeof query === 'string' && query.trim().length >= 2 && query.trim().length <= 150; },
@@ -146,7 +148,7 @@ export const slot = {
             const jellyfinHref = featured.jellyfinHref || (featured.source === 'jellyfin' ? featured.href : '');
            Object.assign(featured, detail, jellyfinHref ? { jellyfinHref, status: 'In your library' } : {});
             if (featured.type === 'person' && (settings.wikidataPhysicalStats === true || settings.wikidataPhysicalStats === 'true')) {
-              featured.physicalStats = await wikidataPhysicalStats(tmdbId, context?.fetch || globalThis.fetch);
+              featured.physicalStats = { loading: true, tmdbId };
             }
           }
         } catch (error) {
@@ -162,4 +164,16 @@ export const slot = {
     return { title: '', html: wrapper.replace('{{content}}', () => `${warning}${renderCompact(content, compact)}`) };
   },
 };
+
+export const routes = [{
+  method: 'get',
+  path: '/wikidata-physical-stats',
+  rateLimit: true,
+  async handler(req) {
+    const tmdbId = new URL(req.url).searchParams.get('tmdbId') || '';
+    if (!/^\d{1,12}$/.test(tmdbId)) return Response.json({ error: 'Invalid person ID' }, { status: 400 });
+    return Response.json({ stats: await wikidataPhysicalStats(tmdbId, outgoingFetch) });
+  },
+}];
+
 export default { slot };
