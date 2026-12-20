@@ -1,11 +1,12 @@
 {
   "name": "degoog-seerr",
+  "repo-image": "https://avatars.githubusercontent.com/u/11769692?v=4",
   "private": true,
 
   "type": "module",
   "description": "Jellyfin library and Seerr catalogue panels for degoog.",
 
   "scripts": { "test": "node --test" },
-  "plugins": [{ "path": "plugins/media-library", "name": "Jellyfin & Seerr", "description": "Search movies, series and people using your own servers.", "version": "0.5.0", "type": "slot" }],
+  "plugins": [{ "path": "plugins/media-library", "name": "Jellyfin & Seerr", "description": "Search movies, series and people using your own servers.", "version": "2026.4.0", "type": "slot" }],
   "themes": [], "engines": [], "transports": [], "autocomplete": []
 }

@@ -1,4 +1,5 @@
 import { brandIcon } from './brands.js';
+import { relativeTime } from './dates.js';
 
 const STATUSES = ['Planning', 'In progress', 'Paused', 'Completed', 'Dropped'];
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g,
@@ -16,6 +17,13 @@ function date(value) {
   const calendar = new Date(`${value.slice(0, 10)}T00:00:00Z`);
   if (!Number.isFinite(parsed.getTime()) || !Number.isFinite(calendar.getTime()) || calendar.toISOString().slice(0, 10) !== value.slice(0, 10)) return '';
   return formatter.format(parsed);
+}
+
+function dateMarkup(value) {
+  const formatted = date(value);
+  if (!formatted) return '';
+  const relative = relativeTime(value);
+  return `${escape(formatted)}${relative ? `<span class="ml-muted">${escape(relative)}</span>` : ''}`;
 }
 
 function link(value) {
@@ -41,27 +49,27 @@ function score(value) {
 
 function dates(record) {
   const rows = [['Started', record.startedAt], ['Finished', record.finishedAt], ['Last progressed', record.progressedAt]]
-    .map(([label, value]) => [label, date(value)]).filter(([, value]) => value);
-  return rows.length ? `<div class="ml-facts"><dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></div>` : '';
+    .map(([label, value]) => [label, dateMarkup(value)]).filter(([, value]) => value);
+  return rows.length ? `<div class="ml-facts"><dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></div>` : '';
 }
 
 const FIELDS = {
   status: ['Status', status],
   progress: ['Progress', (value) => finite(value) && value >= 0 ? String(value) : 'Unknown'],
   score: ['Personal score', (value) => score(value) || 'Unknown'],
-  start_date: ['Started', (value) => date(value) || 'Unknown'],
-  end_date: ['Finished', (value) => date(value) || 'Unknown'],
+  start_date: ['Started', (value) => dateMarkup(value) || 'Unknown', true],
+  end_date: ['Finished', (value) => dateMarkup(value) || 'Unknown', true],
 };
 
 function history(tracking) {
   const records = entries(tracking.history).map((record) => `<li><span class="ml-availability">${escape(status(record.status))}</span>${progress(record.progress)}${score(record.score) ? `<p>Personal score: ${escape(score(record.score))}</p>` : ''}${dates(record)}</li>`);
   const changes = entries(tracking.changes).map((change) => {
     const fields = entries(change.fields).filter((entry) => Object.hasOwn(FIELDS, entry.field)).map((entry) => {
-      const [label, format] = FIELDS[entry.field];
-      return `<li>${label}: ${escape(format(entry.oldValue))} → ${escape(format(entry.newValue))}</li>`;
+      const [label, format, formattedDate] = FIELDS[entry.field];
+      return `<li>${label}: ${formattedDate ? format(entry.oldValue) : escape(format(entry.oldValue))} → ${formattedDate ? format(entry.newValue) : escape(format(entry.newValue))}</li>`;
     });
     const timestamp = date(change.timestamp);
-    return fields.length ? `<li>${timestamp ? `<p class="ml-muted">${escape(timestamp)}</p>` : ''}<ul>${fields.join('')}</ul></li>` : '';
+    return fields.length ? `<li>${timestamp ? `<p class="ml-muted">${dateMarkup(change.timestamp)}</p>` : ''}<ul>${fields.join('')}</ul></li>` : '';
   }).filter(Boolean);
   if (!records.length && !changes.length && !tracking.historyUnavailable) return '';
   return `<details class="ml-more ml-tracking-history"><summary>Tracking history</summary>${tracking.historyUnavailable ? '<p class="ml-muted">Some tracking history is unavailable.</p>' : ''}${records.length ? `<section><h4>Viewing records</h4><ol class="ml-tracking-timeline">${records.join('')}</ol></section>` : ''}${changes.length ? `<section><h4>Tracking changes</h4><ol class="ml-tracking-timeline">${changes.join('')}</ol></section>` : ''}</details>`;

@@ -1,5 +1,6 @@
 import { renderTracking } from './tracking.js';
 import { brandIcon, brandClass } from './brands.js';
+import { relativeTime } from './dates.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g,
   (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -59,19 +60,8 @@ function facts(entries) {
 }
 
 function relativeDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return value;
-  const now = new Date();
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  let years = now.getUTCFullYear() - date.getUTCFullYear();
-  const anniversary = new Date(Date.UTC(now.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  if (anniversary.getTime() > today) years--;
-  if (years >= 1) return { date: value, relative: new Intl.RelativeTimeFormat('en', { numeric: 'always' }).format(-years, 'year') };
-  const days = Math.round((today - date.getTime()) / 86400000);
-  const amount = Math.abs(days) < 30 ? days : Math.round(days / 30);
-  const unit = Math.abs(days) < 30 ? 'day' : 'month';
-  return { date: value, relative: new Intl.RelativeTimeFormat('en', { numeric: 'always' }).format(-amount, unit) };
+  const relative = relativeTime(value);
+  return relative ? { date: value, relative } : value;
 }
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -105,7 +95,12 @@ function actions(item) {
 
 function seasonCard(season, signProxy) {
   const title = season.name || (season.number != null ? `Season ${season.number}` : 'Season');
-  return `<li class="ml-tile ml-season">${image(season.posterPath, title, 'w185', signProxy, 'ml-tile-image')}<span class="ml-tile-title">${escape(title)}</span><span class="ml-muted">${escape([season.episodeCount != null ? `${season.episodeCount} episodes` : '', season.airDate].filter(Boolean).join(' · '))}</span>${season.overview ? `<p>${escape(season.overview)}</p>` : ''}</li>`;
+  const episodeCount = season.episodeCount != null ? `${season.episodeCount} episodes` : '';
+  const airDate = relativeDate(season.airDate);
+  const dateMarkup = airDate && typeof airDate === 'object'
+    ? `<span class="ml-muted">${escape(airDate.date)}<span class="ml-muted">${escape(airDate.relative)}</span></span>`
+    : airDate ? `<span class="ml-muted">${escape(airDate)}</span>` : '';
+  return `<li class="ml-tile ml-season">${image(season.posterPath, title, 'w185', signProxy, 'ml-tile-image')}<span class="ml-tile-title">${escape(title)}</span>${episodeCount ? `<span class="ml-muted">${escape(episodeCount)}</span>` : ''}${dateMarkup}${season.overview ? `<p>${escape(season.overview)}</p>` : ''}</li>`;
 }
 
 export function renderProfile(item, signProxy = null) {
@@ -122,7 +117,7 @@ export function renderProfile(item, signProxy = null) {
       ...(item.physicalStats?.weightKg ? [['Weight', `${item.physicalStats.weightKg} kg`]] : []),
       ...(item.physicalStats?.source ? [['Physical data source', { html: link(item.physicalStats.source, 'Wikidata') }]] : []),
       ...(item.physicalStats?.loading ? [['Physical data', { html: `<span class="ml-physical-stats" data-tmdb-id="${escape(item.physicalStats.tmdbId)}"><span class="ml-physical-stat" data-stat="height">Height <span class="ml-skeleton" aria-label="Loading height"></span></span><span class="ml-physical-stat" data-stat="weight">Weight <span class="ml-skeleton" aria-label="Loading weight"></span></span></span>` }]] : [])]
-    : [['Original title', item.originalTitle], ['Release date', item.releaseDate], ['Original language', item.originalLanguage || item.language], ['Runtime', item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : ''], ['Directors', directors], ['Networks', names(item.networks)], ['Release/production status', item.productionStatus], ['Library status', item.status], ['Availability', item.mediaStatus], ['Budget', money(item.budget)], ['Box office', money(item.revenue)], ['Vote count', count(item.voteCount)], ['Requests', count(item.requestCount)], ...(item.type === 'tv' ? [['First air date', item.firstAirDate], ['Last air date', item.lastAirDate]] : []), ...list(item.releaseDetails).filter((entry) => ['GB', 'US'].includes(entry.country) && entry.certification).map((entry) => [`Certification (${entry.country})`, entry.certification]), ['Production companies', names(item.productionCompanies)]];
+    : [['Original title', item.originalTitle], ['Release date', relativeDate(item.releaseDate)], ['Original language', item.originalLanguage || item.language], ['Runtime', item.runtime != null && item.runtime !== '' ? `${item.runtime} min` : ''], ['Directors', directors], ['Networks', names(item.networks)], ['Release/production status', item.productionStatus], ['Library status', item.status], ['Availability', item.mediaStatus], ['Budget', money(item.budget)], ['Box office', money(item.revenue)], ['Vote count', count(item.voteCount)], ['Requests', count(item.requestCount)], ...(item.type === 'tv' ? [['First air date', relativeDate(item.firstAirDate)], ['Last air date', relativeDate(item.lastAirDate)]] : []), ...list(item.releaseDetails).filter((entry) => ['GB', 'US'].includes(entry.country) && entry.certification).map((entry) => [`Certification (${entry.country})`, entry.certification]), ['Production companies', names(item.productionCompanies)]];
   return `<article class="ml-profile${person ? ' ml-person' : ''}"><div class="ml-hero">${!person && item.backdropPath ? `<div class="ml-backdrop" aria-hidden="true">${image(item.backdropPath, '', 'w780', signProxy)}</div>` : ''}<div class="ml-hero-content"><div class="ml-main-poster">${image(item.posterPath, item.title, 'w342', signProxy)}</div><div class="ml-intro"><p class="ml-eyebrow">${escape(meta.filter(Boolean).join(' · '))}</p><h2>${escape(item.title || 'Untitled')}</h2>${availability ? `<span class="ml-availability">${escape(availability)}</span>` : ''}${item.tagline && !person ? `<p class="ml-tagline">${escape(item.tagline)}</p>` : ''}${!person && list(item.genres).length ? `<p class="ml-genres">${escape(names(item.genres))}</p>` : ''}${person ? biography(item.biography || item.overview) : `${item.overview ? `<section class="ml-plot"><h3>Overview</h3><p>${escape(item.overview)}</p></section>` : ''}${directors ? `<p><strong>Directed by</strong> ${escape(directors)}</p>` : ''}`}${actions(item)}</div></div></div><div class="ml-body">${person ? '' : `${ratings(item)}${renderTracking(item.tracking)}`}${person ? `${rail('Known for', item.knownFor, (entry) => tile(entry, signProxy))}${rail('Credits', item.credits, (entry) => tile(entry, signProxy))}` : `${rail('Cast', item.cast, (entry) => tile(entry, signProxy, true))}${item.type === 'tv' ? rail('Seasons', item.seasons, (entry) => seasonCard(entry, signProxy)) : ''}`}${facts(details)}</div></article>`;
 }
 
