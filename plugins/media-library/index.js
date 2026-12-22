@@ -98,7 +98,7 @@ export const slot = {
     { key: 'yamtrackToken', label: 'Yamtrack API token (optional)', type: 'password', secret: true, description: 'User token from Yamtrack Settings → Integrations. Notes are never displayed. The token can have write permissions, though this plugin only reads.' },
     { key: 'compactProfile', label: 'Compact profile (370px preview)', type: 'toggle', default: 'false', description: 'Limit profile content to 370px with a Show more / Show less control. Disabled by default; applies to movies, series and people.' },
     { key: 'wikidataPhysicalStats', label: 'Show Wikidata height and weight (optional)', type: 'toggle', default: 'false', description: 'Looks up public Wikidata values for the matched person using their TMDb ID. Data may be missing or outdated; the Wikidata service receives that ID.' },
-    { key: 'searchAll', label: 'Search media for every query', type: 'checkbox', description: 'Otherwise only explicit movie, series or person queries and IMDb/TMDb results trigger lookups.' },
+    { key: 'searchAll', label: 'Search media for every query', type: 'toggle', default: 'false', description: 'Off by default: only explicit movie, series or person queries and IMDb/TMDb results trigger lookups. When enabled, every query is sent to Seerr (and Jellyfin if configured); Seerr may forward it to TMDb.' },
   ],
   async init(ctx) {
     if (ctx.template) wrapper = ctx.template;

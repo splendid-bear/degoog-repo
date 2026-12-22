@@ -15,6 +15,9 @@ test('settings require Seerr credentials but leave Jellyfin optional', () => {
     assert.ok(!slot.settingsSchema.find((field) => field.key === key).required);
   }
   assert.equal(slot.settingsSchema.find((field) => field.key === 'wikidataPhysicalStats').default, 'false');
+  const searchAll = slot.settingsSchema.find((field) => field.key === 'searchAll');
+  assert.equal(searchAll.type, 'toggle');
+  assert.equal(searchAll.default, 'false');
 });
 
 test('Wikidata stats route validates TMDb IDs and returns optional lookup results', async () => {
