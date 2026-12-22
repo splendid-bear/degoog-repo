@@ -98,6 +98,14 @@
 .media-library .ml-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 2rem; margin: 0; }
 .media-library .ml-facts dt { font-size: .78rem; opacity: .7; margin-bottom: .3rem; }
 .media-library .ml-facts dd { margin: 0; font-size: .9rem; line-height: 1.5; }
+.media-library .ml-company-section { width: 100%; padding: 1.1rem 1rem 1.25rem; border: 1px solid var(--ml-border); border-radius: .9rem; background: color-mix(in srgb, var(--ml-accent) 3%, var(--ml-surface)); }
+.media-library .ml-company-section h3 { text-align: center; }
+.media-library .ml-companies { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: .75rem; }
+.media-library .ml-company { display: flex; flex: 1 1 9rem; max-width: 13rem; min-width: 0; flex-direction: column; align-items: center; gap: .45rem; padding: .65rem; border: 1px solid var(--ml-border); border-radius: .65rem; background: var(--ml-surface); text-align: center; }
+.media-library .ml-company-mark { display: grid; place-items: center; width: 100%; height: 3.5rem; overflow: hidden; border-radius: .4rem; background: color-mix(in srgb, var(--ml-accent) 5%, var(--ml-surface)); }
+.media-library .ml-company-logo { display: block; width: 100%; height: 100%; padding: .35rem; box-sizing: border-box; object-fit: contain; }
+.media-library .ml-company-nameplate { padding: .35rem; font-size: .82rem; font-weight: 650; opacity: .8; }
+.media-library .ml-company-label { max-width: 100%; font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; opacity: .78; }
 .media-library .ml-certification-list { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-inline-start: .55rem; vertical-align: middle; }
 .media-library .ml-certification-badge { display: inline-flex; align-items: center; gap: .25rem; padding: .08rem .36rem; border: 1px solid color-mix(in srgb, var(--ml-accent) 30%, var(--ml-border)); border-radius: .35rem; background: color-mix(in srgb, var(--ml-accent) 8%, var(--ml-surface)); color: inherit; font-size: .72rem; font-weight: 650; line-height: 1.3; letter-spacing: normal; text-transform: none; vertical-align: middle; }
 .media-library .ml-certification-country { font-size: .62rem; font-weight: 750; opacity: .7; }

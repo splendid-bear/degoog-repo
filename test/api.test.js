@@ -245,7 +245,7 @@ test('Seerr movie detail normalizes camelCase fields and availability separately
     id: 8, title: 'Film', originalTitle: 'Original', releaseDate: '2025-03-04',
     posterPath: '/poster.jpg', backdropPath: '/backdrop.jpg', voteAverage: 8.5,
     runtime: 123, tagline: 'A tagline', overview: 'Full overview', originalLanguage: 'fr',
-    genres: [{ name: 'Drama' }], productionCompanies: [{ name: 'Studio' }],
+    genres: [{ name: 'Drama' }], productionCompanies: [{ name: 'Studio', logoPath: '/studio.png' }],
     homepage: 'https://film.example/', externalIds: { imdbId: 'tt123' },
     status: 'Released', mediaInfo: { status: 5 },
     credits: { cast: [{ id: 9, name: 'Actor', character: 'Hero', profilePath: '/actor.jpg' }],
@@ -269,7 +269,7 @@ test('Seerr movie detail normalizes camelCase fields and availability separately
   assert.equal(movie.posterPath, '/poster.jpg');
   assert.equal(movie.backdropPath, '/backdrop.jpg');
   assert.deepEqual(movie.genres, ['Drama']);
-  assert.deepEqual(movie.productionCompanies, ['Studio']);
+  assert.deepEqual(movie.productionCompanies, [{ name: 'Studio', logoPath: '/studio.png' }]);
   assert.deepEqual(movie.networks, []);
   assert.equal(movie.homepage, 'https://film.example/');
   assert.equal(movie.imdbId, 'tt123');

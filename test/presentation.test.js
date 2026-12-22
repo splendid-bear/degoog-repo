@@ -26,17 +26,28 @@ test('movie profile includes cinematic artwork and normalized details', () => {
   assert.ok(!html.includes('style='));
 });
 
-test('production companies are last in movie and series Details', () => {
+test('production companies render in a centered logo section after Details', () => {
   for (const type of ['movie', 'tv']) {
     const html = renderProfile({ ...movie, type, productionCompanies: ['Studio'], networks: ['Network'], lastAirDate: '2025-01-01', releaseDetails: [
       { country: 'US', certification: 'PG-13' }, { country: 'US', certification: 'R' },
       { country: 'GB', certification: '15' }, { country: 'GB', certification: '12A' },
     ] });
-    const labels = [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
-    assert.equal(labels.at(-1), 'Production companies');
+    assert.ok(!html.includes('<dt>Production companies</dt>'));
+    assert.ok(html.indexOf('<h3>Details</h3>') < html.indexOf('ml-company-section'));
+    assert.ok(html.includes('ml-company-nameplate">Studio'));
     assert.equal((html.match(/aria-label="US certification/g) || []).length, 1);
     assert.equal((html.match(/aria-label="GB certification/g) || []).length, 1);
   }
+});
+
+test('production company logos use safe TMDb image paths and retain readable names', () => {
+  const html = renderProfile({ ...movie, productionCompanies: [
+    { name: 'Studio', logoPath: '/studio-logo.png' },
+    { name: '<Unknown>', logoPath: 'https://evil.example/logo.png' },
+  ] });
+  assert.match(html, /https:\/\/image\.tmdb\.org\/t\/p\/w185\/studio-logo\.png/);
+  assert.ok(html.includes('&lt;Unknown&gt;'));
+  assert.ok(!html.includes('evil.example'));
 });
 
 test('person profile shows department, biography, facts and expandable poster credits', () => {

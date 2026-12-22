@@ -126,6 +126,13 @@ function names(value) {
   return list(value).map((item) => text(item?.name)).filter(Boolean);
 }
 
+function productionCompanies(value) {
+  return list(value).map((item) => typeof item === 'string'
+    ? { name: item, logoPath: '' }
+    : { name: text(item?.name), logoPath: imagePath(item?.logoPath || item?.logo_path) })
+    .filter((item) => item.name);
+}
+
 function releaseDate(item) {
   return text(item.releaseDate || item.release_date || item.firstAirDate || item.first_air_date);
 }
@@ -307,7 +314,7 @@ export function createClients(settings = {}, fetchFn = globalThis.fetch) {
           originalTitle: text(item.originalTitle || item.original_title || item.originalName || item.original_name),
           releaseDate: releaseDate(item),
           language: text(item.originalLanguage || item.original_language),
-          productionCompanies: names(item.productionCompanies ?? item.production_companies),
+          productionCompanies: productionCompanies(item.productionCompanies ?? item.production_companies),
           networks: names(item.networks),
           homepage: text(item.homepage),
           imdbId: text(item.externalIds?.imdbId || item.external_ids?.imdb_id || item.imdbId || item.imdb_id),
