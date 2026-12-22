@@ -115,7 +115,7 @@ export function renderProfile(item, signProxy = null) {
     if (seenCertifications.has(entry.country)) continue;
     seenCertifications.add(entry.country);
     certifications.push([`Certification (${entry.country})`, {
-      html: `<span class="ml-certification-badge"><span class="ml-certification-country">${escape(entry.country)}</span><strong>${escape(entry.certification)}</strong></span>`,
+      html: `<span class="ml-certification-badge">${escape(entry.certification)}</span>`,
     }]);
   }
   const meta = person ? [item.department] : [item.type === 'tv' ? 'Series' : 'Movie', item.year,

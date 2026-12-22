@@ -98,9 +98,7 @@
 .media-library .ml-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 2rem; margin: 0; }
 .media-library .ml-facts dt { font-size: .78rem; opacity: .7; margin-bottom: .3rem; }
 .media-library .ml-facts dd { margin: 0; font-size: .9rem; line-height: 1.5; }
-.media-library .ml-certification-badge { display: inline-flex; align-items: center; gap: .55rem; min-height: 2rem; padding: .3rem .6rem .3rem .35rem; border: 1px solid color-mix(in srgb, var(--ml-accent) 48%, var(--ml-border)); border-left: 3px solid var(--ml-accent); border-radius: .4rem; background: color-mix(in srgb, #111827 92%, var(--ml-surface)); color: #f8fafc; box-shadow: 0 2px 6px #0002; }
-.media-library .ml-certification-country { display: grid; place-items: center; min-width: 1.65rem; min-height: 1.65rem; padding-inline: .2rem; border: 1px solid #ffffff80; border-radius: .25rem; font-size: .66rem; font-weight: 750; letter-spacing: .04em; }
-.media-library .ml-certification-badge strong { font-size: 1rem; line-height: 1; letter-spacing: .02em; }
+.media-library .ml-certification-badge { display: inline-block; padding: .12rem .45rem; border: 1px solid color-mix(in srgb, var(--ml-accent) 30%, var(--ml-border)); border-radius: .35rem; background: color-mix(in srgb, var(--ml-accent) 8%, var(--ml-surface)); color: inherit; font-size: .82rem; font-weight: 650; line-height: 1.35; vertical-align: middle; }
 .media-library .ml-physical-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
 .media-library .ml-physical-stat { display: inline-flex; align-items: center; gap: .35rem; }
 .media-library .ml-skeleton { display: inline-block; width: 3.2rem; height: .85rem; border-radius: .25rem; background: color-mix(in srgb, currentColor 14%, transparent); animation: ml-shimmer 1.2s ease-in-out infinite alternate; }
