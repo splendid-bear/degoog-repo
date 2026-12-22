@@ -28,9 +28,14 @@ test('movie profile includes cinematic artwork and normalized details', () => {
 
 test('production companies are last in movie and series Details', () => {
   for (const type of ['movie', 'tv']) {
-    const html = renderProfile({ ...movie, type, productionCompanies: ['Studio'], networks: ['Network'], lastAirDate: '2025-01-01', releaseDetails: [{ country: 'US', certification: 'PG-13' }] });
+    const html = renderProfile({ ...movie, type, productionCompanies: ['Studio'], networks: ['Network'], lastAirDate: '2025-01-01', releaseDetails: [
+      { country: 'US', certification: 'PG-13' }, { country: 'US', certification: 'R' },
+      { country: 'GB', certification: '15' }, { country: 'GB', certification: '12A' },
+    ] });
     const labels = [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
     assert.equal(labels.at(-1), 'Production companies');
+    assert.equal(labels.filter((label) => label === 'Certification (US)').length, 1);
+    assert.equal(labels.filter((label) => label === 'Certification (GB)').length, 1);
   }
 });
 
@@ -143,7 +148,7 @@ test('ratings reject invalid numbers, scales and ranges; legacy fallback only wh
 
 test('enriched details separate statuses and preserve zero counts, TV dates and country certifications', () => {
   const html = renderProfile({ ...movie, type: 'tv', productionStatus: 'Returning <Series>', status: 'In library', mediaStatus: 'Available', originalLanguage: 'fr', voteCount: 0, requestCount: 0, firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', releaseDetails: [{ country: 'US', certification: 'TV-14' }, { country: 'GB', certification: '<12>' }, { country: 'CA', certification: '14A', releaseDate: '2020-01-01' }] });
-  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02<span class="ml-muted">', 'Last air date</dt><dd>2025-03-04<span class="ml-muted">', 'Certification (US)</dt><dd>TV-14', 'Certification (GB)</dt><dd>&lt;12&gt;']) assert.ok(html.includes(text), text);
+  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02<span class="ml-muted">', 'Last air date</dt><dd>2025-03-04<span class="ml-muted">', 'Certification (US)</dt><dd><span class="ml-certification-badge">', '>TV-14</strong>', 'Certification (GB)</dt><dd><span class="ml-certification-badge">', '>&lt;12&gt;</strong>']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('Certification (CA)'));
 });
 
