@@ -34,8 +34,8 @@ test('production companies are last in movie and series Details', () => {
     ] });
     const labels = [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
     assert.equal(labels.at(-1), 'Production companies');
-    assert.equal(labels.filter((label) => label === 'Certification (US)').length, 1);
-    assert.equal(labels.filter((label) => label === 'Certification (GB)').length, 1);
+    assert.equal((html.match(/aria-label="US certification/g) || []).length, 1);
+    assert.equal((html.match(/aria-label="GB certification/g) || []).length, 1);
   }
 });
 
@@ -148,7 +148,7 @@ test('ratings reject invalid numbers, scales and ranges; legacy fallback only wh
 
 test('enriched details separate statuses and preserve zero counts, TV dates and country certifications', () => {
   const html = renderProfile({ ...movie, type: 'tv', productionStatus: 'Returning <Series>', status: 'In library', mediaStatus: 'Available', originalLanguage: 'fr', voteCount: 0, requestCount: 0, firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', releaseDetails: [{ country: 'US', certification: 'TV-14' }, { country: 'GB', certification: '<12>' }, { country: 'CA', certification: '14A', releaseDate: '2020-01-01' }] });
-  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02<span class="ml-muted">', 'Last air date</dt><dd>2025-03-04<span class="ml-muted">', 'Certification (US)</dt><dd><span class="ml-certification-badge">TV-14</span>', 'Certification (GB)</dt><dd><span class="ml-certification-badge">&lt;12&gt;</span>']) assert.ok(html.includes(text), text);
+  for (const text of ['Release/production status</dt><dd>Returning &lt;Series&gt;', 'Library status</dt><dd>In library', 'Availability</dt><dd>Available', 'Original language</dt><dd>fr', 'Vote count</dt><dd>0', 'Requests</dt><dd>0', 'First air date</dt><dd>2020-01-02<span class="ml-muted">', 'Last air date</dt><dd>2025-03-04<span class="ml-muted">', 'aria-label="US certification TV-14"', 'aria-label="GB certification &lt;12&gt;"']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('Certification (CA)'));
 });
 
